@@ -200,7 +200,7 @@ const W={laser:{n:'Laser',cd:900},rocket:{n:'Rakete',cd:6000},emp:{n:'EMP',cd:90
 class Car{
  constructor(tr,key,name){const m=DB.cars[key]||{};this.key=key;this.id=nid++;this.tr=tr;this.name=m.name||name;this.color=m.color||COL[(this.id-1)%COL.length];
   this.ctrl=NET.host&&NET.only?'off':['p1',...(NET.host?[]:['p2']),'k1','k2','k3'].find(k=>!cars.some(c=>c.ctrl==k))||'k2';this.thr=0;this.lane=+$('startlane').value;this.off=LANES[this.lane];this.speed=0;this.sent=-1;this.online=false;
-  this.idx=null;this.dir=1;this.pid=0;this.pend=false;this.ent=now();this.cd={};this.fx={};this.head=true;this.light=m.light||{eff:0};this.fresh()}
+  this.idx=null;this.dir=1;this.pid=0;this.pend=false;this.tries=0;this.laneT=0;this.ent=now();this.cd={};this.fx={};this.head=true;this.light=m.light||{eff:0};this.fresh()}
  fresh(){this.hp=100;this.laps=0;this.since=0;this.lapT=null;this.last=null;this.bestL=null;this.kills=0;this.pts=0;this.out=false;this.done=null;this.fx={};this.cd={};this.armed=false}
  store(){DB.cars[this.key]={name:this.name,color:this.color,light:this.light};save()}
  send(b,key,first){log(this,'→',b);if(this.online)this.tr.send(b,key,first)}
@@ -208,8 +208,11 @@ class Car{
  glow(){const c=this.color,h=i=>Math.round((parseInt(c.slice(i,i+2),16)/255)**2*14);this.send(P.rgb(h(1),h(3),h(5),this.light.eff,this.light.eff?12:0),'rgb')}
  flash(r,g,b,ms=800){this.send(P.rgb(r,g,b,3,60),'rgb');clearTimeout(this.ft);this.ft=setTimeout(()=>this.glow(),ms)}
  steer(d){if(!this.out)this.go(clamp(this.lane+(DB.set.swap?-d:d),0,3))}
- go(l){if(l==this.lane||this.speed<40&&this.sent<=0)return;this.lane=l;this.send(P.offset(this.off));this.send(P.lane(LANES[l]))}
- uturn(){if(this.sent<=0)return;this.send(P.uturn());this.dir*=-1;this.lane=3-this.lane;this.off*=-1;this.since=0;this.armed=false;this.turned=now()}
+ go(l){if(l==this.lane)return;this.lane=l;this.tries=3;this.shift()}
+ // Im Stand kann kein Auto lenken: dann bleibt der Wunsch stehen und checkLane schickt ihn nach dem Losfahren
+ shift(){if(this.speed<40&&this.sent<=0)return;this.tries--;this.laneT=now();this.send(P.lane(LANES[this.lane]))}
+ checkLane(){const t=now()-this.laneT;if(Math.abs(this.off-LANES[this.lane])<=15){if(t>300)this.tries=0}else if(this.tries>0){if(t>700)this.shift()}else if(t>1200)this.lane=LANES.reduce((b,o,i)=>Math.abs(o-this.off)<Math.abs(LANES[b]-this.off)?i:b,0)}
+ uturn(){if(this.sent<=0)return;this.send(P.uturn());this.dir*=-1;this.lane=3-this.lane;this.off*=-1;this.tries=0;this.laneT=now();this.since=0;this.armed=false;this.turned=now()}
  frac(){return clamp((now()-this.ent)*this.speed/1000/plen(this.idx==null?'G':this.t0(),this.off),0,.98)}
  t0(){const t=track.p[mod(this.idx,track.p.length)];return this.dir<0&&isC(t)?(t=='L'?'R':'L'):t}
  gp(){return this.idx==null?null:mod(this.idx+(this.dir>0?this.frac():1-this.frac()),track.p.length)}
@@ -219,7 +222,7 @@ class Car{
   case 0x17:toast(this.name+' antwortet in '+Math.round(now()-this.pt)+' ms');break;
   case 0x3f:if(b.length>4)this.charge=!!b[3];uiBat(this);break;
   case 0x2b:this.idx=null;this.pid=0;this.pend=true;this.speed=0;this.lost=now();toast(this.name+' ist von der Strecke');if(scan&&scan.car==this)endScan('Scan abgebrochen: Auto ist von der Strecke gekommen.');break;
-  case 0x27:if(b.length>=11){this.off=d.getFloat32(4,true);this.speed=d.getUint16(8,true);this.seen=now();this.onPos(b[3],!!(b[10]&0x40))}break;
+  case 0x27:if(b.length>=11){this.off=d.getFloat32(4,true);this.speed=d.getUint16(8,true);this.seen=now();this.checkLane();this.onPos(b[3],!!(b[10]&0x40))}break;
   case 0x29:this.onTrans(b);break;case 0x2d:if(b.length>=6)this.off=d.getFloat32(2,true)}}
  onTrans(b){if(b.length>=18){const df=b[17]-b[16];if(scan&&scan.car==this&&scan.list.length)scan.list.at(-1).df=(scan.list.at(-1).df||0)+df}
   const e=this.early;this.early=0;if(e&&now()-e<150)return;if(this.pend)this.enter(0,null);this.pend=true}
@@ -415,7 +418,7 @@ function uiCars(){$('carlist').innerHTML=cars.length?cars.map(c=>`<div class="ca
  <label style="margin-top:8px">Steht gerade auf Spur<select data-f="cal">${['ganz links','halb links','halb rechts','ganz rechts'].map((n,i)=>`<option value="${i}" ${i==c.lane?'selected':''}>${n}</option>`).join('')}</select></label>
  <div class="row" style="margin-top:12px"><button data-a="find">Blinken</button><button data-a="head">Scheinwerfer</button><button data-a="ping">Ping</button><button data-a="${c.online?'bye':'again'}">${c.online?'Trennen':'Neu verbinden'}</button>${c.online?'':'<button data-a="bye">Entfernen</button>'}</div></div>`).join(''):'<p>Noch kein Auto. Auto einschalten, auf die Strecke stellen und verbinden. Oder mit Testautos ausprobieren.</p>';
  const o=cars.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');$('scancar').innerHTML=$('rawcar').innerHTML=o||'<option value="">Kein Auto</option>';NET.seat();uiPanels();uiRace()}
-$('carlist').onchange=e=>{const f=e.target.dataset.f,c=cars.find(c=>c.id==e.target.closest('[data-c]')?.dataset.c);if(!f||!c)return;const v=e.target.value;if(f=='color'){c.color=v;c.glow()}if(f=='name')c.name=v.trim()||c.name;if(f=='eff'){c.light={eff:+v};c.glow()}if(f=='cal'){c.lane=+v;c.off=LANES[v];c.send(P.offset(c.off))}
+$('carlist').onchange=e=>{const f=e.target.dataset.f,c=cars.find(c=>c.id==e.target.closest('[data-c]')?.dataset.c);if(!f||!c)return;const v=e.target.value;if(f=='color'){c.color=v;c.glow()}if(f=='name')c.name=v.trim()||c.name;if(f=='eff'){c.light={eff:+v};c.glow()}if(f=='cal'){c.lane=+v;c.tries=0;c.laneT=now();c.off=LANES[v];c.send(P.offset(c.off))}
  if(f=='ctrl'){if(/^[pgn]/.test(v))cars.forEach(o=>{if(o!=c&&o.ctrl==v)o.ctrl='off'});c.ctrl=v;c.thr=0}c.store();uiCars()};
 $('carlist').onclick=async e=>{const a=e.target.dataset.a,c=cars.find(c=>c.id==e.target.closest('[data-c]')?.dataset.c);if(!a||!c)return;if(a=='find')c.flash(14,14,14,3000);if(a=='head'){c.head=!c.head;c.send(P.head(c.head))}if(a=='ping'){c.pt=now();c.send(P.ping())}
  if(a=='again'){try{c.tr.closed=false;await c.tr.link()}catch{toast('Auto nicht erreichbar. Ist es eingeschaltet?')}}
@@ -441,7 +444,7 @@ function gas(c,v){c.thr=clamp(v,0,1);if(guest){c.touch=now();NET.gas(c.thr);retu
 function act(c,a){if(guest){if(a=='b'){c.thr=0;c.touch=now()}NET.up({t:'act',a});return}if(a=='l')c.steer(-1);else if(a=='r')c.steer(1);else if(a=='b'){c.thr=0;c.fx.turbo=0;c.send(P.brake(true));setTimeout(()=>c.send(P.brake(false)),500)}else if(a=='u')c.uturn();else if(W[a]&&!fire(c,a)&&a!='turbo'&&race&&race.on&&!wOK())toast('In diesem Rennen sind Waffen aus')}
 function live(){const T=now();document.querySelectorAll('.panel').forEach(p=>{const c=cars.find(c=>c.id==p.dataset.c);if(!c)return;p.style.setProperty('--h',hpc(c));p.querySelector('.hp i').style.width=c.hp+'%';p.querySelector('.v').textContent=(c.speed*3.6/1000).toFixed(1).replace('.',',')+' km/h';
   p.querySelector('.i').textContent=guest?c.info:c.fx.ko>T?'Ausgeschaltet!':race?`Platz ${ranked().indexOf(c)+1} · ${score(c,race.mode)}`:c.last?'Runde '+fmt(c.last):c.idx==null?'Position noch unbekannt':'Freie Fahrt';const s=p.querySelector('input');if(document.activeElement!=s||Math.abs(s.value-c.thr*100)>2)s.value=c.thr*100;p.querySelector('.gasv i').style.height=c.thr*100+'%';
-  p.querySelectorAll('.wp button').forEach(b=>{const k=b.dataset.w;b.firstChild.style.width=clamp(((c.cd[k]||0)-T)/W[k].cd*100,0,100)+'%';b.disabled=guest?!guest.weap:!!race&&!race.weap})});
+  p.querySelectorAll('.wp button').forEach(b=>{const k=b.dataset.w;b.firstChild.style.width=clamp(((c.cd[k]||0)-T)/W[k].cd*100,0,100)+'%';b.disabled=k!='turbo'&&(guest?!guest.weap:!!race&&!race.weap)})});
  if(race&&race.on){const t=(paused?pauseAt:T)-race.t0,l=race.mode=='time'?race.goal*60000-t:t;$('clock').textContent=`${Math.floor(Math.max(0,l)/60000)}:${String(Math.floor(Math.max(0,l)/1000)%60).padStart(2,'0')}`}else $('clock').textContent=guest?guest.clock||'':'';
  if($('brank')&&tab=='drive')$('brank').innerHTML=cars.length?rk(ranked().map(c=>{const g=NET.conns.get(c.ctrl.slice(1));return{n:c.name+(c.ctrl[0]=='n'&&g?', '+g.name:c.ctrl[0]=='k'?', Computer':''),c:c.color,s:c.fx.ko>T?'ausgeschaltet':race?score(c,race.mode):c.ctrl=='off'?'parkt':c.last?fmt(c.last):'bereit'}})):'<li>Noch keine Autos verbunden</li>';
  if(tab=='race')$('rank').innerHTML=cars.length?rk(ranked().map(c=>({n:c.name,c:c.color,s:race?score(c,race.mode):c.last?fmt(c.last):'bereit'}))):'<li>Noch keine Autos</li>'}
