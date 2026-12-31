@@ -6,7 +6,7 @@ JAR=$(realpath "$1"); KEY=$(realpath "$2"); PW=$(realpath "$3"); OUT=$(realpath 
 cd "$(dirname "$0")"; W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 CODE=${CODE:-1}; NAME=${NAME:-1.0}
 mkdir -p "$W/assets/www" "$W/cls"
-cp -r ../index.html ../lib ../snd web/bridge.js web/fonts "$W/assets/www/"
+cp -r ../index.html ../lib ../snd ../bg web/bridge.js web/fonts "$W/assets/www/"
 python3 - "$W/assets/www/index.html" <<'PY'
 import re,sys
 p=sys.argv[1];s=open(p,encoding='utf-8').read()
