@@ -44,6 +44,7 @@ nav button{flex:1;padding:8px 2px;background:none;box-shadow:none;color:#33424f;
 .panel{background:var(--grain),var(--dark);border:3px solid #8794a0;border-radius:14px;padding:10px 12px;user-select:none;-webkit-user-select:none}
 .panel small{color:var(--soft)}
 .top{display:flex;gap:10px;align-items:center;justify-content:space-between}.dot{width:16px;height:16px;transform:skewX(-14deg);flex:none;border:2px solid #fff}
+.laps{margin-top:8px}.laps button{min-width:58px}.laps .on{background:var(--orange)}
 .nm{font-size:23px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-transform:uppercase}
 .panel .carv{height:74px}.hp{height:9px;background:#000;border:1px solid #67737e;transform:skewX(-20deg);overflow:hidden;margin:6px 4px}.hp i{display:block;height:100%;background:var(--h,#35e04a);width:100%}
 .ctl{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:8px}.panel button{min-height:52px;padding:4px 6px}.panel .steer{font-size:28px}
@@ -104,13 +105,13 @@ main{grid-area:2/1/3/3}section{padding-left:max(16px,env(safe-area-inset-left));
 <div><h3>Automatisch scannen</h3><p class="soft">Ein Auto fährt die Strecke selbst ab und zeichnet sie auf. Die anderen Autos vorher herunternehmen.</p><label class="ck"><input type="checkbox" id="auto"> Nach dem Verbinden automatisch scannen</label><div class="row"><select id="scancar" style="flex:1"></select><button id="scan" class="hot">Scan starten</button></div>
 <h3 style="margin-top:22px">Selbst bauen</h3><div id="plist" class="pieces"></div><div class="pieces" id="padd"></div><div class="row"><button id="pdel">Teil löschen</button><button id="pundo">Rückgängig</button><button id="tdir">Fahrtrichtung umkehren</button></div>
 <h3 style="margin-top:22px">Gespeicherte Strecken</h3><div class="row" style="margin-top:8px"><select id="tsel" style="flex:1"></select><button id="tload">Laden</button><button id="tdel">Löschen</button></div><div class="row" style="margin-top:8px"><input type="text" id="tname" aria-label="Name der Strecke" placeholder="Name der Strecke" style="flex:1"><button id="tsave" class="white">Speichern</button></div></div></div></section>
-<section id="race"><h2>Rennen</h2><div id="modes" class="modes"></div><div class="grid"><div><div id="goal"></div><label class="ck"><input type="checkbox" id="weap"> Waffen und Turbo erlaubt</label><div class="row" style="margin-top:8px"><button id="go" class="hot">Rennen starten</button><button id="abort">Abbrechen</button></div><p id="racehint" class="soft"></p></div><div><h3>Rangliste</h3><ol id="rank" class="rank"></ol></div><div><h3>Bestzeiten</h3><ol id="best" class="rank"></ol><h3 style="margin-top:20px">Letzte Rennen</h3><ol id="hist" class="rank"></ol></div></div></section>
+<section id="race"><h2>Rennen</h2><div id="modes" class="modes"></div><div class="grid"><div><div id="goal"></div><label class="ck"><input type="checkbox" id="weap"> Waffen erlaubt</label><div class="row" style="margin-top:8px"><button id="go" class="hot">Rennen starten</button><button id="abort">Abbrechen</button></div><p id="racehint" class="soft"></p></div><div><h3>Rangliste</h3><ol id="rank" class="rank"></ol></div><div><h3>Bestzeiten</h3><ol id="best" class="rank"></ol><h3 style="margin-top:20px">Letzte Rennen</h3><ol id="hist" class="rank"></ol></div></div></section>
 <section id="net"><h2>Mit Freunden</h2><div id="nohost" class="warn" hidden>Gemeinsam fahren geht nur auf der eigenen Seite der App, nicht hier in der Vorschau.</div>
 <div id="lobby" class="grid"><div class="card"><h3>Raum öffnen</h3><p>Dieses Gerät verbindet alle Autos und leitet das Rennen. Die anderen fahren mit ihrem Handy mit.</p><div class="row"><button id="hostgo" class="hot">Öffnen und mitfahren</button><button id="hostonly">Nur hosten</button></div><p class="soft">Bei „Nur hosten“ fährt dieses Gerät nicht mit. Es zeigt Karte und Rangliste.</p></div>
 <div class="card"><h3>Beitreten</h3><p>Dafür brauchst du kein Bluetooth. Safari oder Chrome reicht.</p><label>Dein Name<input type="text" id="pname" maxlength="14" autocomplete="nickname"></label><label style="margin-top:8px">Raumcode<input type="text" id="pcode" maxlength="5" inputmode="numeric" autocomplete="off"></label><button id="joingo" class="hot" style="margin-top:12px">Beitreten</button></div></div>
 <div id="room" class="grid" hidden><div class="card" style="text-align:center"><h3>Raumcode</h3><div id="rcode" class="big"></div><div id="qr"></div><p class="soft" style="margin-inline:auto">Mit der Kamera scannen oder den Code eintippen.</p><button id="rcopy">Link kopieren</button></div><div><label class="ck"><input type="checkbox" id="only"> Nur hosten, dieses Gerät fährt nicht mit</label><h3>Mitspieler</h3><ol id="guests" class="rank"></ol><p class="soft">Autos kannst du unter „Autos“ anders verteilen. Das Rennen startest du unter „Rennen“. Diese Seite muss offen bleiben, sonst halten alle an.</p><button id="roomend">Raum schließen</button></div></div>
 <div id="joined" hidden><p id="jinfo"></p><button id="leave">Raum verlassen</button></div></section>
-<section id="more"><h2>Mehr</h2><div class="grid"><div><h3>Fahren</h3><label>Höchsttempo <output id="maxo"></output><input type="range" id="max" min="400" max="1200" step="50"></label><label class="ck"><input type="checkbox" id="assist"> Kurvenbremse (braucht eine Strecke)</label><label class="ck"><input type="checkbox" id="swap"> Links und rechts tauschen</label><label class="ck"><input type="checkbox" id="tilt"> Spieler 1 lenkt durch Neigen</label>
+<section id="more"><h2>Mehr</h2><div class="grid"><div><h3>Fahren</h3><label>Höchsttempo <output id="maxo"></output><input type="range" id="max" min="400" max="1500" step="50"></label><label class="ck"><input type="checkbox" id="assist"> Kurvenbremse (braucht eine Strecke)</label><label class="ck"><input type="checkbox" id="swap"> Links und rechts tauschen</label><label class="ck"><input type="checkbox" id="tilt"> Spieler 1 lenkt durch Neigen</label>
 <h3 style="margin-top:18px">Ton</h3><label class="ck"><input type="checkbox" id="snd"> Effekte</label><label class="ck"><input type="checkbox" id="eng"> Motorgeräusch</label><label class="ck"><input type="checkbox" id="voice"> Rennansagen</label><div class="row" id="sndtest"></div></div>
 <div><h3>Tasten und Gamepad</h3><p><b>Spieler 1:</b> Pfeiltasten für Tempo und Spur. U Laser, I Rakete, O EMP, J Mine, K Schild, L Turbo, Punkt wendet.</p><p><b>Spieler 2:</b> WASD für Tempo und Spur. Q Laser, E Rakete, R EMP, F Mine, G Schild, T Turbo, C wendet.</p><p><b>Gamepad:</b> rechter Trigger Gas, Stick oder Steuerkreuz Spur, A/B/X/Y und LB/RB Waffen, Select wendet.</p><p><b>Leertaste:</b> alle stoppen und weiterfahren.</p>
 <h3 style="margin-top:18px">Daten</h3><div class="row"><button id="exp">Sicherung speichern</button><button id="imp">Sicherung laden</button><button id="wipe">Statistik löschen</button><input type="file" id="impf" accept=".json" hidden></div></div>
@@ -125,9 +126,9 @@ const mod=(a,n)=>((a%n)+n)%n,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const fmt=ms=>ms==null?'–':(ms/1000).toFixed(2).replace('.',',')+' s';
 
 /* ---------- Speicher ---------- */
-const DEF={set:{max:900,assist:true,swap:false,tilt:false,snd:true,eng:true,voice:true,auto:true},tracks:{},cur:null,best:[],hist:[],cars:{}};
+const DEF={set:{sp:1,max:1200,assist:true,swap:false,tilt:false,snd:true,eng:true,voice:true,auto:true,laps:5},tracks:{},cur:null,best:[],hist:[],cars:{}};
 let DB=structuredClone(DEF);
-try{const s=JSON.parse(localStorage.overdrive||'{}');DB={...DB,...s,set:{...DEF.set,...s.set}}}catch{}
+try{const s=JSON.parse(localStorage.overdrive||'{}');DB={...DB,...s,set:{...DEF.set,...s.set}};if(s.set&&!s.set.sp&&s.set.max==900)DB.set.max=1200}catch{}
 const save=()=>{try{localStorage.overdrive=JSON.stringify(DB)}catch{}};
 let tt;function toast(m){$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),2800)}
 
@@ -234,10 +235,10 @@ class Car{
   if(!this.tr.sim&&geo.closed){DB.best.push({n:this.name,t:l,s:track.name});DB.best.sort((a,b)=>a.t-b.t);DB.best=DB.best.slice(0,30);save()}
   onLap(this,l,rec)}
  target(){const T=now(),m=DB.set.max;if(!this.online||paused||this.ctrl=='off'&&!(scan&&scan.car==this))return 0;if(scan)return scan.car==this?450:0;
-  if(race&&!race.on||this.out||this.done!=null||this.fx.ko>T)return 0;let v=this.thr<=.02?0:250+this.thr*(m-250);if(!v)return 0;
-  if(this.fx.turbo>T)v=Math.min(1300,v*1.4);if(this.fx.slow>T)v*=.45;
-  if(DB.set.assist&&this.idx!=null&&geo.closed&&(isC(this.t0())||this.frac()>.5&&isC(track.p[mod(this.idx+this.dir,track.p.length)])))v=Math.min(v,Math.max(700,m*.8));return Math.round(v)}
- tick(){const v=this.target();if(v==0&&this.sent==0&&now()-(this.seen||0)>500)this.speed=0;if(Math.abs(v-this.sent)>12||v==0&&this.sent!=0){const down=v<this.sent;this.send(P.speed(v,v==0?2500:down?1500:1000),'speed',v==0);if(v==0){this.speed=0}this.sent=v}}
+  if(race&&!race.on||this.out||this.done!=null||this.fx.ko>T)return 0;const tb=this.fx.turbo>T;let v=this.thr<=.02?0:250+this.thr*(m-250);if(!v&&!tb)return 0;
+  if(tb)v=clamp(v*1.5,1400,1800);if(this.fx.slow>T)v*=.45;
+  if(DB.set.assist&&this.idx!=null&&geo.closed&&(isC(this.t0())||this.frac()>.5&&isC(track.p[mod(this.idx+this.dir,track.p.length)])))v=Math.min(v,tb?Math.max(1300,m*.9):Math.max(700,m*.85));return Math.round(v)}
+ tick(){const v=this.target();if(v==0&&this.sent==0&&now()-(this.seen||0)>500)this.speed=0;if(Math.abs(v-this.sent)>12||v==0&&this.sent!=0){const down=v<this.sent;this.send(P.speed(v,v==0?2500:this.fx.turbo>now()?4000:down?2000:1800),'speed',v==0);if(v==0){this.speed=0}this.sent=v}}
 }
 
 /* ---------- Waffen ---------- */
@@ -245,9 +246,9 @@ const gap=(a,b)=>{const n=track.p.length,x=a.gp(),y=b.gp();return x==null||y==nu
 const near=(a,b)=>Math.abs(a.off*a.dir-b.off*b.dir)<34;
 const alive=c=>c.online&&!c.out&&c.done==null&&c.ctrl!='off'&&!(c.fx.ko>now());
 const wOK=()=>race?race.on&&race.weap:true;
-function fire(c,k){const T=now(),w=W[k];if(!w||!alive(c)||paused||scan||!wOK()||c.cd[k]>T)return false;c.cd[k]=T+w.cd;
+function fire(c,k){const T=now(),w=W[k];if(!w||!alive(c)||paused||scan||!(k=='turbo'?!race||race.on:wOK())||c.cd[k]>T)return false;c.cd[k]=T+w.cd;
  const seek=(r,l)=>cars.filter(o=>o!=c&&alive(o)&&(!l||near(c,o))).map(o=>[gap(c,o),o]).filter(e=>e[0]!=null&&e[0]<r).sort((a,b)=>a[0]-b[0])[0];
- if(k=='turbo'){c.fx.turbo=T+2000;sfx('turbo')}
+ if(k=='turbo'){c.fx.turbo=T+2500;sfx('turbo')}
  if(k=='shield'){c.fx.shield=T+3000;c.flash(0,8,14,3000);sfx('shield')}
  if(k=='mine'){if(c.gp()!=null)mines.push({by:c,p:c.gp(),off:c.off*c.dir,t:T});sfx('mine')}
  if(k=='laser'){const h=seek(2.2,true);shot(c,h&&h[1],'#ffffff');sfx('laser');h&&hurt(h[1],c,10,500)}
@@ -267,7 +268,7 @@ function ai(c){const k=+c.ctrl[1],T=now();c.thr=[0,.45,.7,.95][k];if(T<(c.think|
  if(race&&wOK()&&Math.random()<.3+k*.2){const g=f?f[0]:99,b=cars.some(o=>o!=c&&alive(o)&&gap(o,c)!=null&&gap(o,c)<1.5);if(g<2&&near(c,f[1]))fire(c,'laser');if(g<3.5)fire(c,'rocket');else if(g<1.4)fire(c,'emp');else fire(c,'turbo');if(b)fire(c,Math.random()<.5?'mine':'shield')}}
 
 /* ---------- Rennen ---------- */
-const MODES={race:['Rennen','Wer die Runden zuerst schafft, gewinnt.','Runden',5,true],time:['Zeitfahren','Jeder fährt gegen die Uhr, die beste Runde zählt.','Minuten',2,false],battle:['Kampf','Wer zuerst genug Gegner ausschaltet, gewinnt.','Abschüsse',3,true],king:['König der Strecke','Krone halten bringt Punkte. Wer den König ausschaltet, bekommt sie.','Punkte',60,true],elim:['Ausscheiden','Nach jeder Runde fliegt der Letzte raus.',null,0,true]};
+const MODES={race:['Rundenrennen','Wer alle Runden zuerst schafft, gewinnt.','Runden',5,true],time:['Zeitfahren','Jeder fährt gegen die Uhr, die beste Runde zählt.','Minuten',2,false],battle:['Kampf','Wer zuerst genug Gegner ausschaltet, gewinnt.','Abschüsse',3,true],king:['König der Strecke','Krone halten bringt Punkte. Wer den König ausschaltet, bekommt sie.','Punkte',60,true],elim:['Ausscheiden','Nach jeder Runde fliegt der Letzte raus.',null,0,true]};
 let mode='race';
 function crown(c){race.king=c;say(c.name+' ist König');c.flash(14,10,0,1500)}
 async function startRace(){const f=cars.filter(c=>c.online&&c.ctrl!='off');if(scan||autoT)return toast('Erst den Scan beenden');if(race)return;const need=mode=='race'||mode=='time'?1:2;if(f.length<need)return toast(need==1?'Erst ein Auto hinzufügen':'Dafür braucht es mindestens zwei Autos');
@@ -276,13 +277,13 @@ async function startRace(){const f=cars.filter(c=>c.online&&c.ctrl!='off');if(sc
  const el=$('count');el.style.display='grid';for(const n of[3,2,1]){el.textContent=n;say(n);sfx('count');f.forEach(c=>c.flash(14,0,0,900));await new Promise(s=>setTimeout(s,1000));if(race!=r){el.style.display='none';return}}
  el.textContent='Los!';say('Los!');sfx('go');f.forEach(c=>c.flash(0,14,0,900));r.on=true;r.t0=now();if(mode=='king')crown(f[Math.floor(Math.random()*f.length)]);setTimeout(()=>el.style.display='none',700)}
 const ranked=()=>{const l=(race?race.cars:cars.filter(c=>c.online)).slice(),m=race?race.mode:'race';return l.sort((a,b)=>m=='time'?(a.bestL||1e9)-(b.bestL||1e9):m=='battle'?b.kills-a.kills||a.hp-b.hp:m=='king'?b.pts-a.pts:b.rank()-a.rank())};
-const score=(c,m)=>m=='time'?fmt(c.bestL):m=='battle'?c.kills+' Abschüsse':m=='king'?Math.floor(c.pts)+' Punkte':m=='elim'?(c.out?'raus':'Runde '+(c.laps+1)):c.done!=null?fmt(c.done):'Runde '+(c.laps+1);
+const score=(c,m)=>m=='time'?fmt(c.bestL):m=='battle'?c.kills+' Abschüsse':m=='king'?Math.floor(c.pts)+' Punkte':m=='elim'?(c.out?'raus':'Runde '+(c.laps+1)):c.done!=null?fmt(c.done):`Runde ${race?Math.min(c.laps+1,race.goal)+'/'+race.goal:c.laps+1}`;
 function onLap(c,l,rec){if(!race||!race.on)return;if(race.mode=='race'){if(c.laps>=race.goal&&c.done==null){c.done=now()-race.t0;say(c.name+' ist im Ziel');if(race.cars.every(x=>x.done!=null||!x.online||x.ctrl=='off'))finish();else if(!race.end)race.end=now()+45000}else if(c.laps==race.goal-1)say(c.name+', letzte Runde')}
  if(!race)return;
  if(race.mode=='time'&&rec)say(c.name+', '+(l/1000).toFixed(1).replace('.',',')+' Sekunden');
  if(race.mode=='elim'){const a=race.cars.filter(x=>!x.out&&x.online);race.lap=race.lap||1;if(a.length>1&&a.filter(x=>x.laps>=race.lap).length>=a.length-1){const z=a.sort((x,y)=>x.rank()-y.rank())[0];z.out=true;z.rankOut=now();race.lap++;say(z.name+' ist raus');if(a.length==2)finish()}}}
-function finish(){if(!race)return;const r=race,l=ranked();if(r.mode=='elim')l.sort((a,b)=>(b.rankOut&&b.out?b.rankOut:1e12)-(a.rankOut&&a.out?a.rankOut:1e12));const rows=l.map(c=>({n:c.name,c:c.color,s:c.done==null&&r.mode=='race'?'nicht im Ziel':r.mode=='elim'?(c.out?'raus':'Sieger'):score(c,r.mode)}));race=null;cars.forEach(c=>{c.thr=0;c.sent=-1;c.out=false;c.done=null});mines=[];paused=true;pauseAt=now();
- DB.hist.unshift({m:MODES[r.mode][0],w:rows[0].n,s:rows[0].s,d:new Date().toLocaleDateString('de-DE')});DB.hist=DB.hist.slice(0,15);save();say(rows[0].n+' gewinnt');l[0].flash(14,14,14,3000);NET.all({t:'res',rows});sfx('win');result(rows);if(NET.host&&NET.only){clearTimeout(NET.dt);NET.dt=setTimeout(()=>!race&&$('dlg').open&&$('dlg').close(),12000)}uiRace()}
+function finish(){if(!race)return;const r=race,l=ranked();if(r.mode=='elim')l.sort((a,b)=>(b.rankOut&&b.out?b.rankOut:1e12)-(a.rankOut&&a.out?a.rankOut:1e12));const l0=l[0].done,rows=l.map(c=>({n:c.name,c:c.color,s:r.mode=='race'?(c.done!=null?fmt(c.done)+(c.bestL?' · Bestrunde '+fmt(c.bestL):''):`nicht im Ziel · ${Math.min(c.laps,r.goal)}/${r.goal}`):r.mode=='elim'?(c.out?'raus':'Sieger'):score(c,r.mode)}));race=null;cars.forEach(c=>{c.thr=0;c.sent=-1;c.out=false;c.done=null});mines=[];paused=true;pauseAt=now();
+ DB.hist.unshift({m:MODES[r.mode][0]+(r.mode=='race'?' · '+r.goal+(r.goal==1?' Runde':' Runden'):''),w:rows[0].n,s:l0!=null&&r.mode=='race'?fmt(l0):rows[0].s,d:new Date().toLocaleDateString('de-DE')});DB.hist=DB.hist.slice(0,15);save();say(rows[0].n+' gewinnt');l[0].flash(14,14,14,3000);NET.all({t:'res',rows});sfx('win');result(rows);if(NET.host&&NET.only){clearTimeout(NET.dt);NET.dt=setTimeout(()=>!race&&$('dlg').open&&$('dlg').close(),12000)}uiRace()}
 function result(rows){$('dt').textContent=rows[0].n+' gewinnt';$('dl').innerHTML=rk(rows);if(!$('dlg').open)$('dlg').showModal()}
 const rk=rows=>rows.map((r,i)=>`<li><span class="big">${i+1}</span><i class="dot" style="background:${esc(r.c||'#fff')}"></i><span>${esc(r.n)}</span><span>${esc(r.s)}</span></li>`).join('');
 function pause(){if(paused)return;paused=true;pauseAt=now();cars.forEach(c=>{c.sent=-1;c.tick()});uiStop()}
@@ -354,7 +355,7 @@ const NET={host:null,conns:new Map(),up(m){guest&&guest.conn&&guest.conn.open&&g
    p.on('open',()=>{if(!this.host||this.host.p!=p||this.host.ok)return;this.host.ok=true;this.ui();this.qr().then(()=>this.setOnly(!!this.only))});p.on('connection',c=>this.enter(c));p.on('disconnected',()=>setTimeout(()=>!p.destroyed&&p.reconnect(),1500));
    p.on('error',e=>{if(e.type=='unavailable-id'&&n<4){p.destroy();this.host=null;this.open(n+1)}else if(!this.host?.ok){p.destroy();this.close();toast('Raum ließ sich nicht öffnen. Internet prüfen.')}})}catch{this.close();toast('Raum ließ sich nicht öffnen. Internet prüfen.')}},
  close(){this.all({t:'end'});const p=this.host?.p;this.host=null;cars.forEach(c=>{if(c.ctrl[0]=='n'){c.ctrl='off';c.thr=0}});this.conns.clear();if(p)setTimeout(()=>p.destroy(),300);this.ui();uiCars()},
- link(){return location.origin+location.pathname+'#r-'+this.host.code},
+ link(){return(window.WEB_URL||location.origin+location.pathname)+'#r-'+this.host.code},
  async qr(){try{if(!window.qrcode)await this.lib('qrcode-1.4.4.js');const q=qrcode(0,'M');q.addData(this.link());q.make();$('qr').innerHTML=q.createSvgTag(4,8)}catch{$('qr').textContent=''}},
  enter(conn){let g=null;conn.on('data',m=>{if(!m||typeof m!='object')return;if(!g){if(m.t!='hi'||this.conns.size>=7&&!this.conns.has(m.gid)){if(m.t=='hi')conn.send({t:'full'});return}const gid=txt(m.gid,20).replace(/[^a-z0-9]/gi,'');if(!gid)return;const old=this.conns.get(gid);g={gid,conn,name:txt(m.name,14).trim()||'Gast',seen:now(),car:old?.car};this.conns.set(gid,g);old&&old.conn.close();
     const prev=cars.find(c=>c.key==this.left[gid]&&c.ctrl=='off');if(prev)prev.ctrl='n'+gid;toast(g.name+' ist dabei');this.ui();uiCars();return}
@@ -437,7 +438,7 @@ $('panels').addEventListener('keydown',e=>{if(e.key=='Enter'){const b=e.target.c
 $('panels').addEventListener('input',e=>{const c=cars.find(c=>c.id==e.target.closest('[data-c]')?.dataset.c);if(c)gas(c,e.target.value/100)});
 $('panels').addEventListener('click',async e=>{const x=e.target.dataset.x;if(x=='ble')addBle();if(x=='join')show('net');if(x=='start')startRace().then(uiRace);if(x=='abort')abortRace();if(e.target.dataset.pick)NET.up({t:'pick',id:+e.target.dataset.pick});if(x=='sim'){await addSim();await addSim();const c=await addSim();if(c){c.ctrl='k2';cars[1].ctrl='k1';uiCars()}}});
 function gas(c,v){c.thr=clamp(v,0,1);if(guest){c.touch=now();NET.gas(c.thr);return}if(paused&&v>0&&!$('dlg').open)resume()}
-function act(c,a){if(guest){if(a=='b'){c.thr=0;c.touch=now()}NET.up({t:'act',a});return}if(a=='l')c.steer(-1);else if(a=='r')c.steer(1);else if(a=='b'){c.thr=0;c.send(P.brake(true));setTimeout(()=>c.send(P.brake(false)),500)}else if(a=='u')c.uturn();else if(W[a]&&!fire(c,a)&&race&&!wOK())toast('In diesem Rennen sind Waffen aus')}
+function act(c,a){if(guest){if(a=='b'){c.thr=0;c.touch=now()}NET.up({t:'act',a});return}if(a=='l')c.steer(-1);else if(a=='r')c.steer(1);else if(a=='b'){c.thr=0;c.fx.turbo=0;c.send(P.brake(true));setTimeout(()=>c.send(P.brake(false)),500)}else if(a=='u')c.uturn();else if(W[a]&&!fire(c,a)&&a!='turbo'&&race&&race.on&&!wOK())toast('In diesem Rennen sind Waffen aus')}
 function live(){const T=now();document.querySelectorAll('.panel').forEach(p=>{const c=cars.find(c=>c.id==p.dataset.c);if(!c)return;p.style.setProperty('--h',hpc(c));p.querySelector('.hp i').style.width=c.hp+'%';p.querySelector('.v').textContent=(c.speed*3.6/1000).toFixed(1).replace('.',',')+' km/h';
   p.querySelector('.i').textContent=guest?c.info:c.fx.ko>T?'Ausgeschaltet!':race?`Platz ${ranked().indexOf(c)+1} · ${score(c,race.mode)}`:c.last?'Runde '+fmt(c.last):c.idx==null?'Position noch unbekannt':'Freie Fahrt';const s=p.querySelector('input');if(document.activeElement!=s||Math.abs(s.value-c.thr*100)>2)s.value=c.thr*100;p.querySelector('.gasv i').style.height=c.thr*100+'%';
   p.querySelectorAll('.wp button').forEach(b=>{const k=b.dataset.w;b.firstChild.style.width=clamp(((c.cd[k]||0)-T)/W[k].cd*100,0,100)+'%';b.disabled=guest?!guest.weap:!!race&&!race.weap})});
@@ -447,7 +448,9 @@ function live(){const T=now();document.querySelectorAll('.panel').forEach(p=>{co
 
 function uiRace(){if(NET.host&&NET.only)uiPanels();$('modes').innerHTML=Object.entries(MODES).map(([k,m])=>`<button data-m="${k}" class="${k==mode?'on':''}"><svg viewBox="0 0 64 56" aria-hidden="true">${MI[k]}</svg><b>${m[0]}</b><span>${m[1]}</span></button>`).join('');$('go').disabled=!!race;$('abort').disabled=!race;$('racehint').textContent='Alle Autos hintereinander kurz vor das Startteil stellen, in gleicher Richtung. '+(geo.closed?`Strecke: ${track.name}, ${track.p.length} Teile.`:'Die Strecke ist noch nicht geschlossen.');
  $('best').innerHTML=DB.best.length?rk(DB.best.slice(0,8).map(b=>({n:b.n+', '+b.s,s:fmt(b.t)}))):'<li>Noch keine Runde mit echten Autos</li>';$('hist').innerHTML=DB.hist.length?DB.hist.slice(0,6).map(h=>`<li><span>${esc(h.m)}: ${esc(h.w)}</span><span>${esc(h.s)}</span></li>`).join(''):'<li>Noch keine Rennen</li>'}
-function setMode(k){mode=k;const m=MODES[k];$('goal').innerHTML=m[2]?`<label>${m[2]}<input type="number" id="goalv" min="1" max="999" value="${m[3]}"></label>`:'';$('weap').checked=m[4];$('weap').disabled=k=='battle'||k=='king';uiRace()}
+const lapUI=()=>document.querySelectorAll('.laps button').forEach(b=>b.classList.toggle('on',b.dataset.n==$('goalv').value));
+$('goal').onclick=e=>{const n=e.target.dataset.n;if(n){$('goalv').value=n;$('goal').oninput()}};$('goal').oninput=()=>{lapUI();if(mode=='race'){DB.set.laps=clamp($('goalv').value|0,1,999);save()}};
+function setMode(k){mode=k;const m=MODES[k];$('goal').innerHTML=m[2]?`<label>${m[2]}<input type="number" id="goalv" min="1" max="999" value="${k=='race'?clamp(DB.set.laps|0,1,999):m[3]}"></label>${k=='race'?'<div class="row laps">'+[3,5,10,20].map(n=>`<button data-n="${n}">${n}</button>`).join('')+'</div>':''}`:'';lapUI();$('weap').checked=m[4];$('weap').disabled=k=='battle'||k=='king';uiRace()}
 $('modes').onclick=e=>{const b=e.target.closest('button');b&&!race&&setMode(b.dataset.m)};$('go').onclick=()=>startRace().then(uiRace);
 function abortRace(){race=null;cars.forEach(c=>{c.thr=0;c.out=false;c.done=null});uiRace()}$('abort').onclick=abortRace;$('dx').onclick=()=>$('dlg').close();$('dlg').onclose=()=>{if(guest)return;resume();uiStop()};
 
