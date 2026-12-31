@@ -78,6 +78,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
+        web.requestFocus();
         web.loadUrl(START);
     }
 
@@ -365,6 +366,11 @@ public class MainActivity extends Activity {
             } catch (IOException | RuntimeException e) { toast("Speichern hat nicht geklappt"); }
             saveText = null;
         }
+    }
+    /** Controller-Tasten gehen nur an die Seite. Sonst macht Android aus B „Zurück“. */
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        boolean used = super.dispatchKeyEvent(e);
+        return used || KeyEvent.isGamepadButton(e.getKeyCode());
     }
     void immersive() {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
