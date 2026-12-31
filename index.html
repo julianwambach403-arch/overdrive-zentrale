@@ -56,6 +56,8 @@ dialog{border:0;border-radius:14px;background:var(--deep);color:#fff;width:min(9
 [hidden]{display:none!important}pre{background:var(--deep);padding:12px;border-radius:8px;font-size:13px;height:230px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
 .warn{background:var(--hot);color:#200500;border-radius:8px;padding:10px 14px;margin:0 0 14px}
 @media(max-width:600px){#drive.on{padding:8px 12px;gap:8px}#drive .mapw{min-height:150px}.panel{padding:10px}.panel button{min-height:44px}.panel .top{min-height:0}.hp{margin:5px 0}.wp,.ctl{gap:6px}.sp1 b{font-size:32px;line-height:1}}
+#sbar{position:absolute;inset:0 0 auto;margin:auto;width:fit-content;max-width:100%;background:#fff;color:var(--pi);font-weight:600;padding:6px 14px;border-radius:8px;text-align:center}
+.hb{flex-wrap:nowrap}@media(max-width:520px){header h1{display:none}.hb{width:100%}.hb button{flex:1;padding:8px}}
 .gasv{display:none}
 @media(orientation:landscape) and (max-height:560px){
 body{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto}
@@ -82,12 +84,12 @@ main{grid-area:2/1/3/3}section{padding-left:max(16px,env(safe-area-inset-left));
 .gasv{position:relative;background:var(--deep);border-radius:12px;overflow:hidden;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none}
 .gasv i{position:absolute;inset:auto 0 0;height:0;background:var(--hot)}.gasv span{position:absolute;inset:10px 0 auto;text-align:center;font-weight:600;font-size:18px;pointer-events:none}
 </style></head><body>
-<header><h1>Overdrive Zentrale</h1><div class="row"><span id="clock" class="big" style="font-size:24px"></span><button id="stop" class="hot">Alle stoppen</button></div></header>
+<header><h1>Overdrive Zentrale</h1><div class="row hb"><span id="clock" class="big" style="font-size:24px"></span><button id="qscan" class="white">Strecke scannen</button><button id="stop" class="hot">Alle stoppen</button></div></header>
 <main>
-<section id="drive" class="on"><div class="mapw"><canvas id="map" aria-label="Streckenkarte mit Autos"></canvas></div><div id="panels"></div></section>
+<section id="drive" class="on"><div class="mapw"><canvas id="map" aria-label="Streckenkarte mit Autos"></canvas><div id="sbar" role="status" hidden></div></div><div id="panels"></div></section>
 <section id="cars"><h2>Autos</h2><div id="btwarn"></div><div class="row" style="margin-bottom:18px"><button id="addble" class="hot">Auto verbinden</button><button id="addsim">Testauto hinzufügen</button><label class="row">Startspur <select id="startlane" style="width:auto"><option value="0">ganz links</option><option value="1" selected>halb links</option><option value="2">halb rechts</option><option value="3">ganz rechts</option></select></label></div><div id="carlist" class="grid"></div></section>
 <section id="track"><h2>Strecke</h2><div class="grid"><div><div class="mapw" id="tmapw"><canvas id="tmap" aria-label="Streckenplan"></canvas></div><p id="tinfo"></p></div>
-<div><h3>Automatisch scannen</h3><p class="soft">Ein Auto fährt eine Runde und zeichnet die Strecke auf. Die anderen Autos vorher herunternehmen.</p><div class="row"><select id="scancar" style="flex:1"></select><button id="scan" class="hot">Scan starten</button></div>
+<div><h3>Automatisch scannen</h3><p class="soft">Ein Auto fährt die Strecke selbst ab und zeichnet sie auf. Die anderen Autos vorher herunternehmen.</p><label class="ck"><input type="checkbox" id="auto"> Nach dem Verbinden automatisch scannen</label><div class="row"><select id="scancar" style="flex:1"></select><button id="scan" class="hot">Scan starten</button></div>
 <h3 style="margin-top:22px">Selbst bauen</h3><div id="plist" class="pieces"></div><div class="pieces" id="padd"></div><div class="row"><button id="pdel">Teil löschen</button><button id="pundo">Rückgängig</button><button id="tdir">Fahrtrichtung umkehren</button></div>
 <h3 style="margin-top:22px">Gespeicherte Strecken</h3><div class="row" style="margin-top:8px"><select id="tsel" style="flex:1"></select><button id="tload">Laden</button><button id="tdel">Löschen</button></div><div class="row" style="margin-top:8px"><input type="text" id="tname" aria-label="Name der Strecke" placeholder="Name der Strecke" style="flex:1"><button id="tsave" class="white">Speichern</button></div></div></div></section>
 <section id="race"><h2>Rennen</h2><div id="modes" class="modes"></div><div class="grid"><div><div id="goal"></div><label class="ck"><input type="checkbox" id="weap"> Waffen und Turbo erlaubt</label><div class="row" style="margin-top:8px"><button id="go" class="hot">Rennen starten</button><button id="abort">Abbrechen</button></div><p id="racehint" class="soft"></p></div><div><h3>Rangliste</h3><ol id="rank" class="rank"></ol></div><div><h3>Bestzeiten</h3><ol id="best" class="rank"></ol><h3 style="margin-top:20px">Letzte Rennen</h3><ol id="hist" class="rank"></ol></div></div></section>
@@ -106,7 +108,7 @@ const mod=(a,n)=>((a%n)+n)%n,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const fmt=ms=>ms==null?'–':(ms/1000).toFixed(2).replace('.',',')+' s';
 
 /* ---------- Speicher ---------- */
-const DEF={set:{max:900,assist:true,swap:false,tilt:false,snd:true,eng:false,voice:true},tracks:{},cur:null,best:[],hist:[],cars:{}};
+const DEF={set:{max:900,assist:true,swap:false,tilt:false,snd:true,eng:false,voice:true,auto:true},tracks:{},cur:null,best:[],hist:[],cars:{}};
 let DB=structuredClone(DEF);
 try{const s=JSON.parse(localStorage.overdrive||'{}');DB={...DB,...s,set:{...DEF.set,...s.set}}}catch{}
 const save=()=>{try{localStorage.overdrive=JSON.stringify(DB)}catch{}};
@@ -133,8 +135,9 @@ const CURVE=[17,18,20,23,24,27],STRAIGHT=[36,39,40,48,51,57],START=[33,34];
 const PN={S:'Start',G:'Gerade',L:'Links',R:'Rechts',X:'Kreuzung',J:'Sprung'};
 const PRE={'Oval':'SGRRGGRR','Rundkurs groß':'SGGRGRGGGRGR','Schikane':'SGGRRGLRRLRR','Acht':'SXRRRXGLGLGL'};
 let track={name:'Oval',p:[...PRE.Oval],rev:null},sel=-1,undo=[],geo=[];
-function build(){let x=0,y=0,h=0;geo=track.p.map(t=>{const g={t,x,y,h},c=Math.cos(h),s=Math.sin(h);if(t=='L'||t=='R'){const k=t=='R'?1:-1;x+=.5*c-.5*k*s;y+=.5*s+.5*k*c;h+=k*Math.PI/2}else{x+=c;y+=s}return g});
- geo.closed=Math.hypot(x,y)<.05&&Math.abs(Math.sin(h/2))<.05}
+function layout(ps){let x=0,y=0,h=0;const o=ps.map(t=>{const g={t,x,y,h},c=Math.cos(h),s=Math.sin(h);if(t=='L'||t=='R'){const k=t=='R'?1:-1;x+=.5*c-.5*k*s;y+=.5*s+.5*k*c;h+=k*Math.PI/2}else{x+=c;y+=s}return g});
+ o.closed=ps.length>3&&Math.hypot(x,y)<.05&&Math.abs(Math.sin(h/2))<.05;return o}
+const build=()=>{geo=layout(track.p)};
 const isC=t=>t=='L'||t=='R';
 function pt(i,t,off){const g=geo[mod(i,geo.length)],o=off/560,c=Math.cos(g.h),s=Math.sin(g.h);let fx,fy,a=0;
  if(isC(g.t)){const k=g.t=='R'?1:-1,r=.5-k*o;a=k*t*Math.PI/2;fx=r*Math.sin(t*Math.PI/2);fy=k*(.5-r*Math.cos(t*Math.PI/2))}else{fx=t;fy=o}
@@ -250,7 +253,7 @@ function ai(c){const k=+c.ctrl[1],T=now();c.thr=[0,.45,.7,.95][k];if(T<(c.think|
 const MODES={race:['Rennen','Wer die Runden zuerst schafft, gewinnt.','Runden',5,true],time:['Zeitfahren','Jeder fährt gegen die Uhr, die beste Runde zählt.','Minuten',2,false],battle:['Kampf','Wer zuerst genug Gegner ausschaltet, gewinnt.','Abschüsse',3,true],king:['König der Strecke','Krone halten bringt Punkte. Wer den König ausschaltet, bekommt sie.','Punkte',60,true],elim:['Ausscheiden','Nach jeder Runde fliegt der Letzte raus.',null,0,true]};
 let mode='race';
 function crown(c){race.king=c;say(c.name+' ist König');c.flash(14,10,0,1500)}
-async function startRace(){const f=cars.filter(c=>c.online&&c.ctrl!='off');if(scan||race)return;const need=mode=='race'||mode=='time'?1:2;if(f.length<need)return toast(need==1?'Erst ein Auto hinzufügen':'Dafür braucht es mindestens zwei Autos');
+async function startRace(){const f=cars.filter(c=>c.online&&c.ctrl!='off');if(scan||autoT)return toast('Erst den Scan beenden');if(race)return;const need=mode=='race'||mode=='time'?1:2;if(f.length<need)return toast(need==1?'Erst ein Auto hinzufügen':'Dafür braucht es mindestens zwei Autos');
  const weap=$('weap').checked;if((weap&&mode!='race'||mode=='king'||mode=='battle')&&!geo.closed)return toast('Dafür braucht es eine geschlossene Strecke. Erst scannen.');
  resume();const g=$('goalv')?clamp(+$('goalv').value||1,1,999):0;const r=race={mode,goal:g,weap:weap||mode=='battle'||mode=='king',on:false,cars:f};cars.forEach(c=>{c.fresh();c.tr.reset&&c.tr.reset();c.idx=null;c.pid=0;c.pend=false;c.early=0;if(c.ctrl[0]!='k')c.thr=0});mines=[];show('drive');
  const el=$('count');el.style.display='grid';for(const n of[3,2,1]){el.textContent=n;say(n);beep(440,440,.2);f.forEach(c=>c.flash(14,0,0,900));await new Promise(s=>setTimeout(s,1000));if(race!=r){el.style.display='none';return}}
@@ -269,11 +272,20 @@ function resume(){if(!paused)return;const d=now()-pauseAt;paused=false;if(race&&
 const uiStop=()=>{$('stop').textContent=paused?'Weiterfahren':'Alle stoppen'};
 
 /* ---------- Scan ---------- */
-function startScan(){const c=cars.find(c=>c.id==$('scancar').value&&c.online);if(scan)return endScan('Scan beendet.');if(race)return toast('Erst das Rennen beenden');if(!c)return toast('Erst ein Auto hinzufügen');resume();scan={car:c,list:[],on:false,t:now()};$('scan').textContent='Abbrechen';$('tinfo').textContent='Auto sucht das Startteil …'}
-function scanPiece(id,rev){const s=scan;if(START.includes(id)){if(s.on){const p=s.list.map(kind);track.rev=null;const t={name:'Gescannt '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),p,rev:s.rev};scan=null;setTrack(t,true);DB.tracks[t.name]=t;save();drawTrackUI();endScan(geo.closed?`Fertig: ${p.length} Teile erkannt und gespeichert.`:'Der Scan schließt sich nicht. Teile antippen und korrigieren, oder nochmal scannen.');return}s.on=true;s.rev=rev;s.list=[]}
- if(s.on){s.list.push({id,rev});$('tinfo').textContent=s.list.length+' Teile erkannt …'}}
+let autoT=0,scanned=false,smsg='';
+const scanSay=m=>{smsg=m;$('sbar').textContent=m;$('sbar').hidden=!m;if(m)$('tinfo').textContent=m;const on=!!scan||!!autoT;$('scan').textContent=on?'Abbrechen':'Scan starten';$('qscan').textContent=on?'Scan abbrechen':'Strecke scannen'};
+function autoScan(c){if(!DB.set.auto||scanned||scan||autoT||race)return;let n=4;show('drive');const f=()=>{if(!c.online||race||scan){clearTimeout(autoT);autoT=0;return scanSay('')}if(!n){autoT=0;return startScan(c)}scanSay(c.name+' fährt in '+n+' los und scannt die Strecke');n--;autoT=setTimeout(f,1000)};f()}
+function startScan(car){if(autoT){clearTimeout(autoT);autoT=0;scanned=true;scanSay('');return toast('Scan abgebrochen')}if(scan)return endScan('Scan abgebrochen.');if(race)return toast('Erst das Rennen beenden');
+ const c=car||cars.find(c=>c.online);if(!c)return toast('Erst ein Auto verbinden');resume();c.pid=0;c.pend=false;c.early=0;c.idx=null;scan={car:c,list:[],on:false,t:now(),lap:1};scanSay('Auto sucht das Startteil …');say('Strecke wird gescannt')}
+function scanPiece(id,rev){const s=scan;s.seen=true;if(START.includes(id)){if(s.on&&scanLap())return;s.on=true;s.rev=rev;s.list=[]}
+ if(s.on){s.list.push({id,rev});s.geo=layout(s.list.map(kind));scanSay((s.lap>1?'Runde '+s.lap+': ':'')+s.list.length+(s.list.length==1?' Teil':' Teile')+' erkannt …')}}
+// Kurvenrichtung zuerst aus den Radwegen, sonst aus der Leserichtung der Codes; es zählt, was sich zur Runde schließt
+function scanLap(){const s=scan,ways=[kind,(p,i)=>kind({...p,df:0},i),(p,i)=>kind({...p,df:0,rev:!p.rev},i)].map(f=>s.list.map((p,i)=>f(p,i)));const p=ways.find(w=>layout(w).closed);
+ if(!p&&s.lap<3){s.lap++;return false}
+ const t={name:'Gescannt '+new Date().toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),p:p||ways[0],rev:s.rev},c=s.car;scan=null;setTrack(t,true);c.idx=0;if(p){DB.tracks[t.name]=structuredClone(t);save()}scanned=true;drawTrackUI();
+ endScan(p?`Fertig: ${p.length} Teile erkannt und gespeichert.`:'Auch nach drei Runden schließt sich die Strecke nicht. Unter „Strecke“ Teile antippen und korrigieren.');if(p)say('Strecke gescannt');return true}
 function kind(p,i){if(!i)return'S';const d=p.df||0;if(p.id==10)return'X';if(p.id==58||p.id==63)return'J';if(CURVE.includes(p.id)||!STRAIGHT.includes(p.id)&&Math.abs(d)>=4)return Math.abs(d)<2?(p.rev?'L':'R'):d>0?'L':'R';return'G'}
-function endScan(m){const c=scan&&scan.car;scan=null;cars.forEach(x=>{x.sent=-1;if(x.ctrl[0]!='k')x.thr=0});paused=true;pauseAt=now();uiStop();$('scan').textContent='Scan starten';$('tinfo').textContent=m;toast(m)}
+function endScan(m){scan=null;cars.forEach(x=>{x.sent=-1;if(x.ctrl[0]!='k')x.thr=0});paused=true;pauseAt=now();uiStop();scanSay('');$('tinfo').textContent=m;toast(m)}
 
 /* ---------- Ton ---------- */
 let AC,eng;const ac=()=>{try{AC=AC||new(window.AudioContext||webkitAudioContext)();AC.state=='suspended'&&AC.resume()}catch{}};addEventListener('pointerdown',ac);addEventListener('keydown',ac);
@@ -282,7 +294,8 @@ function motor(){const c=cars.find(c=>c.ctrl=='p1'),v=c&&DB.set.eng?c.speed:0;if
 function say(t){if(!DB.set.voice||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';u.rate=1.15;if(speechSynthesis.pending)speechSynthesis.cancel();speechSynthesis.speak(u)}
 
 /* ---------- Karte ---------- */
-function drawMap(cv,edit){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h||!geo.length)return;const r=devicePixelRatio||1;if(cv.width!=Math.round(w*r)||cv.height!=Math.round(h*r)){cv.width=w*r;cv.height=h*r}const x=cv.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);
+function drawMap(cv,edit){if(!scan||!scan.geo)return paint(cv,edit);const g=geo;geo=scan.geo;try{paint(cv,false)}finally{geo=g}}
+function paint(cv,edit){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h||!geo.length)return;const r=devicePixelRatio||1;if(cv.width!=Math.round(w*r)||cv.height!=Math.round(h*r)){cv.width=w*r;cv.height=h*r}const x=cv.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);
  let a=1e9,b=1e9,c=-1e9,d=-1e9;geo.forEach((g,i)=>[0,.5,1].forEach(t=>{const p=pt(i,t,0);a=Math.min(a,p.x);b=Math.min(b,p.y);c=Math.max(c,p.x);d=Math.max(d,p.y)}));a-=.35;b-=.35;c+=.35;d+=.35;const s=Math.min(w/(c-a),h/(d-b),170),ox=(w-s*(c-a))/2-a*s,oy=(h-s*(d-b))/2-b*s;cv.tf={s,ox,oy};
  const X=p=>[p.x*s+ox,p.y*s+oy],line=(i,off,t0=0,t1=1)=>{x.beginPath();for(let k=0;k<=12;k++)x.lineTo(...X(pt(i,t0+(t1-t0)*k/12,off)));x.stroke()};
  const each=(wd,col,off)=>{x.lineWidth=wd;geo.forEach((g,i)=>{x.strokeStyle=typeof col=='function'?col(g,i):col;line(i,off)})};x.lineCap='butt';
@@ -290,6 +303,7 @@ function drawMap(cv,edit){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h||!g
  for(const o of LANES)each(Math.max(1,.012*s),(g)=>g.t=='J'?'#ffd21f':'#5a6fd8',o);
  geo.forEach((g,i)=>{if(g.t=='S')for(let q=0;q<2;q++)for(let k=0;k<8;k++){x.strokeStyle=(k+q)%2?'#fff':'#0a1240';x.lineWidth=.0475*s;line(i,(-.166+k*.0475)*560,.45+q*.06,.51+q*.06)}});
  {const p=pt(0,.75,0);x.save();x.translate(...X(p));x.rotate(p.h);x.fillStyle='#ff4a1c';x.beginPath();x.moveTo(.09*s,0);x.lineTo(-.06*s,-.08*s);x.lineTo(-.06*s,.08*s);x.fill();x.restore()}
+ if(scan&&scan.geo){const c=scan.car,p=pt(geo.length-1,c.frac(),c.off);x.fillStyle=c.color;x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(...X(p),.1*s,0,7);x.fill();x.stroke();return}
  const at=(c)=>{const g=c.gp();return pt(Math.floor(g),g%1,c.off*c.dir)};
  mines.forEach(m=>{x.fillStyle='#ff4a1c';x.beginPath();x.arc(...X(pt(Math.floor(m.p),m.p%1,m.off)),.05*s,0,7);x.fill()});
  shots.forEach(q=>{if(q.a.gp()==null)return;const p=at(q.a),e=q.b&&q.b.gp()!=null?at(q.b):{x:p.x+Math.cos(p.h)*q.a.dir,y:p.y+Math.sin(p.h)*q.a.dir};x.strokeStyle=q.col;x.lineWidth=.03*s;x.beginPath();x.moveTo(...X(p));x.lineTo(...X(e));x.stroke()});
@@ -316,7 +330,7 @@ $('carlist').onchange=e=>{const f=e.target.dataset.f,c=cars.find(c=>c.id==e.targ
 $('carlist').onclick=async e=>{const a=e.target.dataset.a,c=cars.find(c=>c.id==e.target.closest('[data-c]')?.dataset.c);if(!a||!c)return;if(a=='find')c.flash(14,14,14,3000);if(a=='head'){c.head=!c.head;c.send(P.head(c.head))}if(a=='ping'){c.pt=now();c.send(P.ping())}
  if(a=='again'){try{c.tr.closed=false;await c.tr.link()}catch{toast('Auto nicht erreichbar. Ist es eingeschaltet?')}}
  if(a=='bye'){if(scan&&scan.car==c)endScan('Scan beendet.');c.send(P.speed(0,2500),'speed',true);c.send(P.bye());c.online=false;c.tr.close();cars=cars.filter(x=>x!=c);if(race){race.cars=race.cars.filter(x=>x!=c);if(!race.cars.length)abortRace();else if(race.king==c)crown(race.cars[0])}uiCars()}};
-async function add(tr,key,name){if(cars.length>=8)return toast('Höchstens acht Autos');if(cars.some(c=>c.key==key))return toast('Dieses Auto ist schon dabei');const c=new Car(tr,key,name);cars.push(c);uiCars();try{await tr.open(c)}catch(e){cars=cars.filter(x=>x!=c);tr.closed=true;uiCars();toast('Verbinden hat nicht geklappt. Auto aus- und einschalten, dann nochmal.')}return c}
+async function add(tr,key,name){const real=!tr.sim;if(cars.length>=8)return toast('Höchstens acht Autos');if(cars.some(c=>c.key==key))return toast('Dieses Auto ist schon dabei');const c=new Car(tr,key,name);cars.push(c);uiCars();try{await tr.open(c)}catch(e){cars=cars.filter(x=>x!=c);tr.closed=true;uiCars();toast('Verbinden hat nicht geklappt. Auto aus- und einschalten, dann nochmal.')}if(real&&c.online)autoScan(c);return c}
 const addSim=()=>{const n=[1,2,3,4,5,6,7,8].find(i=>!cars.some(c=>c.key=='sim'+i));return n&&add(new Sim,'sim'+n,'Testauto '+n)};
 async function addBle(){if(!navigator.bluetooth)return toast('Dieser Browser kann kein Bluetooth. Chrome oder Edge nehmen, am iPhone Bluefy.');try{const d=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]}]});await add(new Ble(d),d.id,'Auto '+(cars.length+1))}catch(e){if(e.name!='NotFoundError')toast('Bluetooth: '+e.message)}}
 $('addble').onclick=addBle;$('addsim').onclick=addSim;
@@ -356,10 +370,10 @@ $('tdir').onclick=()=>edit(p=>{const r=p.slice(1).reverse().map(t=>t=='L'?'R':t=
 $('tload').onclick=()=>{if(race||scan)return toast('Gerade nicht möglich');const n=$('tsel').value;setTrack(DB.tracks[n]?structuredClone(DB.tracks[n]):{name:n,p:[...PRE[n]],rev:null})};
 $('tdel').onclick=()=>{const n=$('tsel').value;if(!DB.tracks[n])return toast('Vorlagen bleiben erhalten');delete DB.tracks[n];save();drawTrackUI();toast(n+' gelöscht')};
 $('tsave').onclick=()=>{const n=$('tname').value.trim();if(!n)return toast('Erst einen Namen eingeben');if(PRE[n])return toast('So heißt schon eine Vorlage');track.name=n;DB.tracks[n]=structuredClone(track);DB.cur=track;save();$('tname').value='';drawTrackUI();toast('Gespeichert')};
-$('tmap').onclick=e=>{const f=$('tmap').tf;if(!f)return;const x=(e.offsetX-f.ox)/f.s,y=(e.offsetY-f.oy)/f.s;let b=-1,m=.3;geo.forEach((g,i)=>{const p=pt(i,.5,0),d=Math.hypot(p.x-x,p.y-y);if(d<m){m=d;b=i}});sel=b==sel?-1:b;drawTrackUI()};$('scan').onclick=startScan;
+$('tmap').onclick=e=>{const f=$('tmap').tf;if(!f)return;const x=(e.offsetX-f.ox)/f.s,y=(e.offsetY-f.oy)/f.s;let b=-1,m=.3;geo.forEach((g,i)=>{const p=pt(i,.5,0),d=Math.hypot(p.x-x,p.y-y);if(d<m){m=d;b=i}});sel=b==sel?-1:b;drawTrackUI()};$('scan').onclick=()=>{startScan(cars.find(c=>c.id==$('scancar').value&&c.online));if(scan)show('drive')};$('qscan').onclick=()=>{startScan();if(scan)show('drive');$('qscan').blur()};
 
 /* Einstellungen, Daten, Labor */
-for(const k of['assist','swap','tilt','snd','eng','voice']){$(k).checked=DB.set[k];$(k).onchange=async e=>{DB.set[k]=e.target.checked;save();if(k=='tilt'&&e.target.checked&&window.DeviceOrientationEvent?.requestPermission){try{await DeviceOrientationEvent.requestPermission()}catch{}}}}
+for(const k of['auto','assist','swap','tilt','snd','eng','voice']){$(k).checked=DB.set[k];$(k).onchange=async e=>{DB.set[k]=e.target.checked;save();if(k=='tilt'&&e.target.checked&&window.DeviceOrientationEvent?.requestPermission){try{await DeviceOrientationEvent.requestPermission()}catch{}}}}
 const showMax=()=>$('maxo').textContent=(DB.set.max*.0036).toFixed(1).replace('.',',')+' km/h';$('max').value=DB.set.max;showMax();$('max').oninput=e=>{DB.set.max=+e.target.value;showMax();save()};
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(DB)],{type:'application/json'}));a.download='overdrive-sicherung.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $('imp').onclick=()=>$('impf').click();$('impf').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.set||!d.tracks)throw 0;for(const t of[...Object.values(d.tracks),d.cur].filter(Boolean))if(!Array.isArray(t.p)||t.p[0]!='S'||t.p.some(k=>!PN[k]))throw 0;DB={...structuredClone(DEF),...d};save();location.reload()}catch{toast('Das ist keine passende Sicherung')}};
@@ -370,17 +384,17 @@ $('rawgo').onclick=()=>{const c=cars.find(c=>c.id==$('rawcar').value),t=$('raw')
 /* ---------- Eingaben ---------- */
 const KEYS={p1:{ArrowUp:'+',ArrowDown:'-',ArrowLeft:'l',ArrowRight:'r',KeyU:'laser',KeyI:'rocket',KeyO:'emp',KeyJ:'mine',KeyK:'shield',KeyL:'turbo',Period:'u'},p2:{KeyW:'+',KeyS:'-',KeyA:'l',KeyD:'r',KeyQ:'laser',KeyE:'rocket',KeyR:'emp',KeyF:'mine',KeyG:'shield',KeyT:'turbo',KeyC:'u'}};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input:not([type=range]),select,textarea')||$('dlg').open)return;if(e.code=='Space'){e.preventDefault();if(!e.repeat)toggle();return}for(const p in KEYS){const a=KEYS[p][e.code],c=a&&cars.find(c=>c.ctrl==p);if(!c)continue;e.preventDefault();if(a=='+')gas(c,c.thr+.1);else if(a=='-')gas(c,c.thr-.15);else if(!e.repeat)act(c,a)}});
-const toggle=()=>{if(scan)return endScan('Scan beendet.');paused?resume():pause()};$('stop').onclick=e=>{toggle();$('stop').blur()};
+const toggle=()=>{if(autoT)return startScan();if(scan)return endScan('Scan abgebrochen.');paused?resume():pause()};$('stop').onclick=e=>{toggle();$('stop').blur()};
 const GB=['laser','rocket','emp','mine','shield','turbo'],gs={};
 function pads(){const l=navigator.getGamepads?navigator.getGamepads():[];for(const g of l){if(!g)continue;const c=cars.find(c=>c.ctrl=='g'+g.index),o=gs[g.index]||{b:[],s:0};if(c){const v=g.buttons[7]?.value||0;if(Math.abs(v-(o.v||0))>.02||v>0)gas(c,v);o.v=v;if(g.buttons[6]?.value>.3)c.thr=0;const s=g.buttons[14]?.pressed?-1:g.buttons[15]?.pressed?1:Math.abs(g.axes[0])>.5?Math.sign(g.axes[0]):0;if(s&&s!=o.s)c.steer(s);o.s=s;GB.forEach((k,i)=>{if(g.buttons[i]?.pressed&&!o.b[i])act(c,k)});if(g.buttons[8]?.pressed&&!o.b[8])c.uturn();o.b=g.buttons.map(b=>b.pressed)}gs[g.index]=o}}
 let tz=0;addEventListener('deviceorientation',e=>{if(!DB.set.tilt||e.gamma==null)return;const a=screen.orientation?.angle||0,v=a==90?e.beta:a==270||a==-90?-e.beta:e.gamma,z=v>18?1:v<-18?-1:0;if(z&&z!=tz){const c=cars.find(c=>c.ctrl=='p1');c&&c.steer(z)}tz=z});
 if(self!==top){for(const i of['exp','imp'])$(i).hidden=true;$('tilt').parentNode.hidden=true}
 let wl;const wake=async()=>{try{if(!wl||wl.released)wl=await navigator.wakeLock.request('screen')}catch{}};addEventListener('pointerdown',wake);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&cars.length){if(scan)endScan('Scan beendet.');else pause()}});addEventListener('pagehide',()=>cars.forEach(c=>c.send(P.speed(0,2500),'speed',true)));
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&cars.length){if(autoT)startScan();else if(scan)endScan('Scan beendet.');else pause()}});addEventListener('pagehide',()=>cars.forEach(c=>c.send(P.speed(0,2500),'speed',true)));
 
 /* ---------- Takt ---------- */
 let lt=now();setInterval(()=>{const T=now(),dt=T-lt;lt=T;pads();cars.forEach(c=>{if(!paused&&!scan&&c.ctrl[0]=='k'&&(!race||race.on))ai(c);c.tick()});if(!paused){stepMines();if(race&&race.on){if(race.mode=='king'&&race.king&&alive(race.king)){race.king.pts+=dt/1000;if(race.king.pts>=race.goal)finish()}if(race&&(race.mode=='time'&&T-race.t0>race.goal*60000||race.end&&T>race.end))finish()}}
- if(scan&&T-scan.t>120000)endScan('Kein Startteil gefunden. Liegt das Startteil in der Strecke?');live();motor();if(logDirty&&tab=='more'){logDirty=false;const l=$('log');l.textContent=LOG.join('\n');l.scrollTop=1e9}},100);
+ if(scan&&!scan.seen&&T-scan.t>10000)endScan('Das Auto erkennt keine Strecke. Steht es richtig herum auf den Schienen?');else if(scan&&!scan.on&&T-scan.t>120000)endScan('Kein Startteil gefunden. Liegt das Startteil in der Strecke?');else if(scan&&T-scan.t>400000)endScan('Der Scan dauert zu lange und wurde beendet.');live();motor();if(logDirty&&tab=='more'){logDirty=false;const l=$('log');l.textContent=LOG.join('\n');l.scrollTop=1e9}},100);
 setInterval(()=>cars.forEach(c=>c.send(P.battery(),'bat')),30000);
 function frame(){if(tab=='drive')drawMap($('map'));if(tab=='track')drawMap($('tmap'),true);requestAnimationFrame(frame)}
 if(DB.cur&&Array.isArray(DB.cur.p)&&DB.cur.p[0]=='S')track=structuredClone(DB.cur);build();setMode('race');uiCars();show('drive');requestAnimationFrame(frame);
