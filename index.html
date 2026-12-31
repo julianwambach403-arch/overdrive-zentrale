@@ -111,7 +111,7 @@ main{grid-area:2/1/3/3}section{padding-left:max(16px,env(safe-area-inset-left));
 <div id="room" class="grid" hidden><div class="card" style="text-align:center"><h3>Raumcode</h3><div id="rcode" class="big"></div><div id="qr"></div><p class="soft" style="margin-inline:auto">Mit der Kamera scannen oder den Code eintippen.</p><button id="rcopy">Link kopieren</button></div><div><label class="ck"><input type="checkbox" id="only"> Nur hosten, dieses Gerät fährt nicht mit</label><h3>Mitspieler</h3><ol id="guests" class="rank"></ol><p class="soft">Autos kannst du unter „Autos“ anders verteilen. Das Rennen startest du unter „Rennen“. Diese Seite muss offen bleiben, sonst halten alle an.</p><button id="roomend">Raum schließen</button></div></div>
 <div id="joined" hidden><p id="jinfo"></p><button id="leave">Raum verlassen</button></div></section>
 <section id="more"><h2>Mehr</h2><div class="grid"><div><h3>Fahren</h3><label>Höchsttempo <output id="maxo"></output><input type="range" id="max" min="400" max="1200" step="50"></label><label class="ck"><input type="checkbox" id="assist"> Kurvenbremse (braucht eine Strecke)</label><label class="ck"><input type="checkbox" id="swap"> Links und rechts tauschen</label><label class="ck"><input type="checkbox" id="tilt"> Spieler 1 lenkt durch Neigen</label>
-<h3 style="margin-top:18px">Ton</h3><label class="ck"><input type="checkbox" id="snd"> Effekte</label><label class="ck"><input type="checkbox" id="eng"> Motorgeräusch</label><label class="ck"><input type="checkbox" id="voice"> Rennansagen</label></div>
+<h3 style="margin-top:18px">Ton</h3><label class="ck"><input type="checkbox" id="snd"> Effekte</label><label class="ck"><input type="checkbox" id="eng"> Motorgeräusch</label><label class="ck"><input type="checkbox" id="voice"> Rennansagen</label><div class="row" id="sndtest"></div></div>
 <div><h3>Tasten und Gamepad</h3><p><b>Spieler 1:</b> Pfeiltasten für Tempo und Spur. U Laser, I Rakete, O EMP, J Mine, K Schild, L Turbo, Punkt wendet.</p><p><b>Spieler 2:</b> WASD für Tempo und Spur. Q Laser, E Rakete, R EMP, F Mine, G Schild, T Turbo, C wendet.</p><p><b>Gamepad:</b> rechter Trigger Gas, Stick oder Steuerkreuz Spur, A/B/X/Y und LB/RB Waffen, Select wendet.</p><p><b>Leertaste:</b> alle stoppen und weiterfahren.</p>
 <h3 style="margin-top:18px">Daten</h3><div class="row"><button id="exp">Sicherung speichern</button><button id="imp">Sicherung laden</button><button id="wipe">Statistik löschen</button><input type="file" id="impf" accept=".json" hidden></div></div>
 <div><h3>Labor</h3><p class="soft">Alle Nachrichten der Autos, live. Eigene Befehle als Hex eingeben: erstes Byte ist die Länge, z. B. 01 1a für den Akkustand.</p><pre id="log"></pre><div class="row"><select id="rawcar" style="flex:1"></select><input type="text" id="raw" aria-label="Hex-Befehl" value="01 1a" style="flex:1"><button id="rawgo">Senden</button></div><label class="ck"><input type="checkbox" id="logon"> Nachrichten mitschreiben</label></div></div></section>
@@ -125,7 +125,7 @@ const mod=(a,n)=>((a%n)+n)%n,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const fmt=ms=>ms==null?'–':(ms/1000).toFixed(2).replace('.',',')+' s';
 
 /* ---------- Speicher ---------- */
-const DEF={set:{max:900,assist:true,swap:false,tilt:false,snd:true,eng:false,voice:true,auto:true},tracks:{},cur:null,best:[],hist:[],cars:{}};
+const DEF={set:{max:900,assist:true,swap:false,tilt:false,snd:true,eng:true,voice:true,auto:true},tracks:{},cur:null,best:[],hist:[],cars:{}};
 let DB=structuredClone(DEF);
 try{const s=JSON.parse(localStorage.overdrive||'{}');DB={...DB,...s,set:{...DEF.set,...s.set}}}catch{}
 const save=()=>{try{localStorage.overdrive=JSON.stringify(DB)}catch{}};
@@ -247,17 +247,17 @@ const alive=c=>c.online&&!c.out&&c.done==null&&c.ctrl!='off'&&!(c.fx.ko>now());
 const wOK=()=>race?race.on&&race.weap:true;
 function fire(c,k){const T=now(),w=W[k];if(!w||!alive(c)||paused||scan||!wOK()||c.cd[k]>T)return false;c.cd[k]=T+w.cd;
  const seek=(r,l)=>cars.filter(o=>o!=c&&alive(o)&&(!l||near(c,o))).map(o=>[gap(c,o),o]).filter(e=>e[0]!=null&&e[0]<r).sort((a,b)=>a[0]-b[0])[0];
- if(k=='turbo'){c.fx.turbo=T+2000;beep(200,700,.5,'sawtooth')}
- if(k=='shield'){c.fx.shield=T+3000;c.flash(0,8,14,3000);beep(500,900,.3)}
- if(k=='mine'){if(c.gp()!=null)mines.push({by:c,p:c.gp(),off:c.off*c.dir,t:T});beep(300,150,.2)}
- if(k=='laser'){const h=seek(2.2,true);shot(c,h&&h[1],'#ffffff');beep(1400,300,.15,'square');h&&hurt(h[1],c,10,500)}
- if(k=='rocket'){const h=seek(4,false);shot(c,h&&h[1],'#ffd21f');beep(150,60,.6,'sawtooth');h&&setTimeout(()=>alive(h[1])&&hurt(h[1],c,28,1200),450)}
- if(k=='emp'){beep(80,900,.5,'triangle');const n=track.p.length;cars.forEach(o=>{if(o==c||!alive(o))return;const g=gap(c,o);if(g!=null&&Math.min(g,n-g)<1.5){shot(c,o,'#19c3ff');hurt(o,c,12,2500)}})}
+ if(k=='turbo'){c.fx.turbo=T+2000;sfx('turbo')}
+ if(k=='shield'){c.fx.shield=T+3000;c.flash(0,8,14,3000);sfx('shield')}
+ if(k=='mine'){if(c.gp()!=null)mines.push({by:c,p:c.gp(),off:c.off*c.dir,t:T});sfx('mine')}
+ if(k=='laser'){const h=seek(2.2,true);shot(c,h&&h[1],'#ffffff');sfx('laser');h&&hurt(h[1],c,10,500)}
+ if(k=='rocket'){const h=seek(4,false);shot(c,h&&h[1],'#ffd21f');sfx('rocket');h&&setTimeout(()=>alive(h[1])&&hurt(h[1],c,28,1200),450)}
+ if(k=='emp'){sfx('emp');const n=track.p.length;cars.forEach(o=>{if(o==c||!alive(o))return;const g=gap(c,o);if(g!=null&&Math.min(g,n-g)<1.5){shot(c,o,'#19c3ff');hurt(o,c,12,2500)}})}
  return true}
 function shot(a,b,col){shots.push({a,b,col,t:now()})}
-function hurt(o,by,dmg,slow){const T=now();if(o.fx.shield>T){beep(900,900,.1);return}o.fx.slow=T+slow;o.hp-=dmg;o.flash(14,0,0);if(navigator.vibrate&&o.ctrl[0]=='p')navigator.vibrate(80);
- if(o.hp<=0){o.hp=100;o.fx={ko:T+3500};by.kills++;o.flash(14,4,0,3500);beep(120,30,.9,'sawtooth');say(by.name+' erwischt '+o.name);if(race&&race.on&&race.mode=='king'&&race.king==o)crown(by);if(race&&race.on&&race.mode=='battle'&&by.kills>=race.goal)finish()}}
-function stepMines(){const T=now(),n=track.p.length;mines=mines.filter(m=>{if(T-m.t>25000)return false;for(const c of cars){if(!alive(c)||c==m.by&&T-m.t<3000||c.gp()==null)continue;const g=mod(c.gp()-m.p,n);if(Math.min(g,n-g)<.18&&Math.abs(c.off*c.dir-m.off)<30){hurt(c,m.by,30,1500);beep(100,40,.6,'sawtooth');return false}}return true});shots=shots.filter(s=>T-s.t<450)}
+function hurt(o,by,dmg,slow){const T=now();if(o.fx.shield>T){beep(900,900,.1);return}o.fx.slow=T+slow;o.hp-=dmg;if(o.hp>0)sfx('hit');o.flash(14,0,0);if(navigator.vibrate&&o.ctrl[0]=='p')navigator.vibrate(80);
+ if(o.hp<=0){o.hp=100;o.fx={ko:T+3500};by.kills++;o.flash(14,4,0,3500);sfx('boom');say(by.name+' erwischt '+o.name);if(race&&race.on&&race.mode=='king'&&race.king==o)crown(by);if(race&&race.on&&race.mode=='battle'&&by.kills>=race.goal)finish()}}
+function stepMines(){const T=now(),n=track.p.length;mines=mines.filter(m=>{if(T-m.t>25000)return false;for(const c of cars){if(!alive(c)||c==m.by&&T-m.t<3000||c.gp()==null)continue;const g=mod(c.gp()-m.p,n);if(Math.min(g,n-g)<.18&&Math.abs(c.off*c.dir-m.off)<30){hurt(c,m.by,30,1500);sfx('boom');return false}}return true});shots=shots.filter(s=>T-s.t<450)}
 
 /* ---------- Computergegner ---------- */
 function ai(c){const k=+c.ctrl[1],T=now();c.thr=[0,.45,.7,.95][k];if(T<(c.think||0))return;c.think=T+[0,1400,900,500][k]*(.6+Math.random()*.8);if(c.idx==null)return;
@@ -273,8 +273,8 @@ function crown(c){race.king=c;say(c.name+' ist König');c.flash(14,10,0,1500)}
 async function startRace(){const f=cars.filter(c=>c.online&&c.ctrl!='off');if(scan||autoT)return toast('Erst den Scan beenden');if(race)return;const need=mode=='race'||mode=='time'?1:2;if(f.length<need)return toast(need==1?'Erst ein Auto hinzufügen':'Dafür braucht es mindestens zwei Autos');
  const weap=$('weap').checked;if((weap&&mode!='race'||mode=='king'||mode=='battle')&&!geo.closed)return toast('Dafür braucht es eine geschlossene Strecke. Erst scannen.');
  resume();const g=$('goalv')?clamp(+$('goalv').value||1,1,999):0;const r=race={mode,goal:g,weap:weap||mode=='battle'||mode=='king',on:false,cars:f};cars.forEach(c=>{c.fresh();c.tr.reset&&c.tr.reset();c.idx=null;c.pid=0;c.pend=false;c.early=0;if(c.ctrl[0]!='k')c.thr=0});mines=[];show('drive');
- const el=$('count');el.style.display='grid';for(const n of[3,2,1]){el.textContent=n;say(n);beep(440,440,.2);f.forEach(c=>c.flash(14,0,0,900));await new Promise(s=>setTimeout(s,1000));if(race!=r){el.style.display='none';return}}
- el.textContent='Los!';say('Los!');beep(880,880,.5);f.forEach(c=>c.flash(0,14,0,900));r.on=true;r.t0=now();if(mode=='king')crown(f[Math.floor(Math.random()*f.length)]);setTimeout(()=>el.style.display='none',700)}
+ const el=$('count');el.style.display='grid';for(const n of[3,2,1]){el.textContent=n;say(n);sfx('count');f.forEach(c=>c.flash(14,0,0,900));await new Promise(s=>setTimeout(s,1000));if(race!=r){el.style.display='none';return}}
+ el.textContent='Los!';say('Los!');sfx('go');f.forEach(c=>c.flash(0,14,0,900));r.on=true;r.t0=now();if(mode=='king')crown(f[Math.floor(Math.random()*f.length)]);setTimeout(()=>el.style.display='none',700)}
 const ranked=()=>{const l=(race?race.cars:cars.filter(c=>c.online)).slice(),m=race?race.mode:'race';return l.sort((a,b)=>m=='time'?(a.bestL||1e9)-(b.bestL||1e9):m=='battle'?b.kills-a.kills||a.hp-b.hp:m=='king'?b.pts-a.pts:b.rank()-a.rank())};
 const score=(c,m)=>m=='time'?fmt(c.bestL):m=='battle'?c.kills+' Abschüsse':m=='king'?Math.floor(c.pts)+' Punkte':m=='elim'?(c.out?'raus':'Runde '+(c.laps+1)):c.done!=null?fmt(c.done):'Runde '+(c.laps+1);
 function onLap(c,l,rec){if(!race||!race.on)return;if(race.mode=='race'){if(c.laps>=race.goal&&c.done==null){c.done=now()-race.t0;say(c.name+' ist im Ziel');if(race.cars.every(x=>x.done!=null||!x.online||x.ctrl=='off'))finish();else if(!race.end)race.end=now()+45000}else if(c.laps==race.goal-1)say(c.name+', letzte Runde')}
@@ -282,7 +282,7 @@ function onLap(c,l,rec){if(!race||!race.on)return;if(race.mode=='race'){if(c.lap
  if(race.mode=='time'&&rec)say(c.name+', '+(l/1000).toFixed(1).replace('.',',')+' Sekunden');
  if(race.mode=='elim'){const a=race.cars.filter(x=>!x.out&&x.online);race.lap=race.lap||1;if(a.length>1&&a.filter(x=>x.laps>=race.lap).length>=a.length-1){const z=a.sort((x,y)=>x.rank()-y.rank())[0];z.out=true;z.rankOut=now();race.lap++;say(z.name+' ist raus');if(a.length==2)finish()}}}
 function finish(){if(!race)return;const r=race,l=ranked();if(r.mode=='elim')l.sort((a,b)=>(b.rankOut&&b.out?b.rankOut:1e12)-(a.rankOut&&a.out?a.rankOut:1e12));const rows=l.map(c=>({n:c.name,c:c.color,s:c.done==null&&r.mode=='race'?'nicht im Ziel':r.mode=='elim'?(c.out?'raus':'Sieger'):score(c,r.mode)}));race=null;cars.forEach(c=>{c.thr=0;c.sent=-1;c.out=false;c.done=null});mines=[];paused=true;pauseAt=now();
- DB.hist.unshift({m:MODES[r.mode][0],w:rows[0].n,s:rows[0].s,d:new Date().toLocaleDateString('de-DE')});DB.hist=DB.hist.slice(0,15);save();say(rows[0].n+' gewinnt');l[0].flash(14,14,14,3000);NET.all({t:'res',rows});result(rows);if(NET.host&&NET.only){clearTimeout(NET.dt);NET.dt=setTimeout(()=>!race&&$('dlg').open&&$('dlg').close(),12000)}uiRace()}
+ DB.hist.unshift({m:MODES[r.mode][0],w:rows[0].n,s:rows[0].s,d:new Date().toLocaleDateString('de-DE')});DB.hist=DB.hist.slice(0,15);save();say(rows[0].n+' gewinnt');l[0].flash(14,14,14,3000);NET.all({t:'res',rows});sfx('win');result(rows);if(NET.host&&NET.only){clearTimeout(NET.dt);NET.dt=setTimeout(()=>!race&&$('dlg').open&&$('dlg').close(),12000)}uiRace()}
 function result(rows){$('dt').textContent=rows[0].n+' gewinnt';$('dl').innerHTML=rk(rows);if(!$('dlg').open)$('dlg').showModal()}
 const rk=rows=>rows.map((r,i)=>`<li><span class="big">${i+1}</span><i class="dot" style="background:${esc(r.c||'#fff')}"></i><span>${esc(r.n)}</span><span>${esc(r.s)}</span></li>`).join('');
 function pause(){if(paused)return;paused=true;pauseAt=now();cars.forEach(c=>{c.sent=-1;c.tick()});uiStop()}
@@ -306,9 +306,14 @@ function kind(p,i){if(!i)return'S';const d=p.df||0;if(p.id==10)return'X';if(p.id
 function endScan(m){scan=null;cars.forEach(x=>{x.sent=-1;if(x.ctrl[0]!='k')x.thr=0});paused=true;pauseAt=now();uiStop();scanSay('');$('tinfo').textContent=m;toast(m)}
 
 /* ---------- Ton ---------- */
-let AC,eng;const ac=()=>{try{AC=AC||new(window.AudioContext||webkitAudioContext)();AC.state=='suspended'&&AC.resume()}catch{}};addEventListener('pointerdown',ac);addEventListener('keydown',ac);
+let AC,eng;const ac=()=>{try{AC=AC||new(window.AudioContext||webkitAudioContext)();AC.state!='running'&&AC.resume();loadSnd()}catch{}};addEventListener('pointerdown',ac);addEventListener('keydown',ac);
+// Effekte aus ElevenLabs in snd/, Lautstärke je Klang; bis sie geladen sind, springt ein einfacher Ton ein
+const SND={laser:[.5,1400,300,.15],rocket:[.7,150,60,.6],emp:[.8,80,900,.5],mine:[.7,300,150,.2],shield:[.6,500,900,.3],turbo:[.7,200,700,.5],hit:[.7,200,80,.2],boom:[.9,120,30,.9],count:[.6,440,440,.2],go:[.8,880,880,.5],win:[.8,500,1000,.8]},BUF={},LAST={};let loading=false;
+function loadSnd(){if(loading)return;loading=true;for(const k of[...Object.keys(SND),'engine'])fetch('snd/'+k+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no))).then(b=>{BUF[k]=b}).catch(()=>{})}
+function sfx(k,far){if(!far)NET.all({t:'snd',k});if(!AC||!DB.set.snd)return;const T=now();if(T-(LAST[k]||-1e9)<90)return;LAST[k]=T;const[v,a,b,s]=SND[k];if(!BUF[k])return beep(a,b,s);const n=AC.createBufferSource(),g=AC.createGain();n.buffer=BUF[k];if(k!='count'&&k!='go'&&k!='win')n.playbackRate.value=.94+Math.random()*.12;g.gain.value=v;n.connect(g).connect(AC.destination);n.start()}
 function beep(a,b,s,type='sine'){if(!AC||!DB.set.snd)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,b),t+s);g.gain.setValueAtTime(.14,t);g.gain.exponentialRampToValueAtTime(.001,t+s);o.connect(g).connect(AC.destination);o.start();o.stop(t+s)}
-function motor(){const c=cars.find(c=>c.ctrl=='p1'),v=c&&DB.set.eng?c.speed:0;if(!AC)return;if(!eng){if(!v)return;eng={o:AC.createOscillator(),g:AC.createGain(),f:AC.createBiquadFilter()};eng.o.type='sawtooth';eng.f.frequency.value=600;eng.o.connect(eng.f).connect(eng.g).connect(AC.destination);eng.g.gain.value=0;eng.o.start()}eng.o.frequency.setTargetAtTime(45+v*.12,AC.currentTime,.1);eng.g.gain.setTargetAtTime(v?.05:0,AC.currentTime,.1)}
+function motor(){const c=cars.find(c=>c.ctrl=='p1'),v=c&&DB.set.eng&&!document.hidden?c.speed:0;if(!AC)return;if(!eng){if(!v||!BUF.engine)return;const o=AC.createBufferSource(),g=AC.createGain();o.buffer=BUF.engine;o.loop=true;o.loopStart=.2;o.loopEnd=3.2;g.gain.value=0;o.connect(g).connect(AC.destination);o.start();eng={o,g}}
+ eng.o.playbackRate.setTargetAtTime(.6+v/1100+(c&&c.fx.turbo>now()?.25:0),AC.currentTime,.12);eng.g.gain.setTargetAtTime(v?.07+v/9000:0,AC.currentTime,.12)}
 function say(t,far){if(!far)NET.all({t:'say',m:String(t)});if(!DB.set.voice||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';u.rate=1.15;if(speechSynthesis.pending)speechSynthesis.cancel();speechSynthesis.speak(u)}
 
 /* ---------- Karte ---------- */
@@ -374,10 +379,10 @@ const NET={host:null,conns:new Map(),up(m){guest&&guest.conn&&guest.conn.open&&g
  enterGuest(){document.body.classList.add('guest');cars=[];mines=[];shots=[];this.ui();show('drive');uiPanels();setInterval(()=>{this.up({t:'hb'});if(now()-guest.got>4000){$('sbar').textContent='Verbindung unterbrochen, suche den Raum …';$('sbar').hidden=false;cars.forEach(c=>c.speed=0);if(now()-(guest.re||0)>6000&&!guest.p.destroyed){guest.re=now();const g=guest.got;try{guest.conn.close()}catch{}guest.dial();guest.got=g}}},1000)},
  gas(v){const T=now();clearTimeout(this.gt);if(T-(this.gl||0)>60||v==0){this.gl=T;this.up({t:'gas',v})}else this.gt=setTimeout(()=>{this.gl=now();this.up({t:'gas',v})},60)},
  recv(m){if(!guest||!m||typeof m!='object')return;guest.got=now();const T=now();
-  if(m.t=='say')return say(txt(m.m,80),true);if(m.t=='full'){toast('Der Raum ist voll');return}if(m.t=='end'){toast('Der Raum wurde geschlossen');setTimeout(()=>this.quit(),1500);return}
+  if(m.t=='snd')return SND[m.k]&&sfx(m.k,true);if(m.t=='say')return say(txt(m.m,80),true);if(m.t=='full'){toast('Der Raum ist voll');return}if(m.t=='end'){toast('Der Raum wurde geschlossen');setTimeout(()=>this.quit(),1500);return}
   if(m.t=='track'){if(Array.isArray(m.p)&&m.p.length<200&&m.p.every(t=>PN[t])){track={name:txt(m.n,40),p:m.p,rev:null};build()}return}
   if(m.t=='res'){if(Array.isArray(m.rows)&&m.rows.length)result(m.rows.slice(0,8).map(r=>({n:txt(r.n,20),c:hex(r.c),s:txt(r.s,30)})));return}
-  if(m.t!='s'||!Array.isArray(m.c))return;paused=!!m.z;uiStop();guest.weap=!!m.w;$('gstart').hidden=!m.g;guest.clock=txt(m.k,8);const cn=$('count');cn.style.display=m.n?'grid':'none';if(m.n&&cn.textContent!=m.n){cn.textContent=txt(m.n,5);beep(440,440,.2);if($('dlg').open)$('dlg').close()}
+  if(m.t!='s'||!Array.isArray(m.c))return;paused=!!m.z;uiStop();guest.weap=!!m.w;$('gstart').hidden=!m.g;guest.clock=txt(m.k,8);const cn=$('count');cn.style.display=m.n?'grid':'none';if(m.n&&cn.textContent!=m.n){cn.textContent=txt(m.n,5);if($('dlg').open)$('dlg').close()}
   $('sbar').textContent=txt(m.m,80);$('sbar').hidden=!m.m;const abs=(o,d)=>{const r={};for(const k in o||{})r[k]=T+num(o[k],0,60000);return r};
   cars=m.c.slice(0,8).map(d=>{const c=cars.find(c=>c.id===d.i)||new RCar(num(d.i,0,1e6));c.name=txt(d.n,18);c.color=hex(d.c);c.p=d.p==null?null:num(d.p,0,1000);c.off=num(d.o,-200,200);c.dir=d.d<0?-1:1;c.speed=num(d.v,0,3000);c.t=T;const h=num(d.h,0,100);c.ctrl=d.i===m.me?'p1':'x';if(c.ctrl=='p1'&&h<c.hp&&navigator.vibrate)navigator.vibrate(80);c.hp=h;c.mv=num(d.b,0,9999);c.cd=abs(d.cd);c.fx=abs(d.fx);c.free=!!d.f;c.king=!!d.r;c.info=txt(d.x,40);if(T-c.touch>700)c.thr=num(d.q,0,1);return c});
   mines=(m.mi||[]).slice(0,60).map(a=>({p:num(a[0],0,1000),off:num(a[1],-200,200)}));shots=(m.sh||[]).slice(0,30).map(a=>({a:cars.find(c=>c.id===a[0]),b:cars.find(c=>c.id===a[1]),col:hex(a[2]),t:T-num(a[3],0,1000)})).filter(s=>s.a);
@@ -461,6 +466,7 @@ $('tmap').onclick=e=>{const f=$('tmap').tf;if(!f)return;const x=(e.offsetX-f.ox)
 
 /* Einstellungen, Daten, Labor */
 for(const k of['auto','assist','swap','tilt','snd','eng','voice']){$(k).checked=DB.set[k];$(k).onchange=async e=>{DB.set[k]=e.target.checked;save();if(k=='tilt'&&e.target.checked&&window.DeviceOrientationEvent?.requestPermission){try{await DeviceOrientationEvent.requestPermission()}catch{}}}}
+const SN={laser:'Laser',rocket:'Rakete',emp:'EMP',mine:'Mine',shield:'Schild',turbo:'Turbo',hit:'Treffer',boom:'Explosion',go:'Start',win:'Sieg'};$('sndtest').innerHTML=Object.entries(SN).map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('');$('sndtest').onclick=e=>{const k=e.target.dataset.k;if(!k)return;if(!DB.set.snd)return toast('Effekte sind ausgeschaltet');sfx(k,true)};
 const showMax=()=>$('maxo').textContent=(DB.set.max*.0036).toFixed(1).replace('.',',')+' km/h';$('max').value=DB.set.max;showMax();$('max').oninput=e=>{DB.set.max=+e.target.value;showMax();save()};
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(DB)],{type:'application/json'}));a.download='overdrive-sicherung.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $('imp').onclick=()=>$('impf').click();$('impf').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.set||!d.tracks)throw 0;for(const t of[...Object.values(d.tracks),d.cur].filter(Boolean))if(!Array.isArray(t.p)||t.p[0]!='S'||t.p.some(k=>!PN[k]))throw 0;DB={...structuredClone(DEF),...d};save();location.reload()}catch{toast('Das ist keine passende Sicherung')}};
