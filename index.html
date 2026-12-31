@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Overdrive Zentrale</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1535c9">
+<meta name="claude:search" content="Eine App zum Fahren von Anki-Overdrive-Autos per Bluetooth, mit Testautos zum Ausprobieren. Man steuert Tempo und Spur, scannt oder baut Strecken und fährt Rennen, Zeitfahren und Kämpfe mit Waffen gegen Computergegner. Blaue Oberfläche mit Streckenkarte von oben. Fernsteuerung, Rennspiel, Slotcar.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Overdrive">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=Saira:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#1535c9;--deep:#0b1c7a;--ink:#fff;--soft:#cdd6ff;--paper:#fff;--pi:#0a1240;--hot:#ff4a1c;--line:#4560e0;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Saira,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+h1,h2,h3,.big{font-family:"Saira Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:24px}h2{font-size:32px;margin-bottom:12px}h3{font-size:22px}
+p{margin:6px 0;max-width:66ch}small,.soft{color:var(--soft);font-size:14px}
+header{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:var(--deep)}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:var(--deep);color:#fff;font-weight:600;cursor:pointer;touch-action:manipulation}
+button.hot{background:var(--hot);color:#200500}button.white{background:#fff;color:var(--pi)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+select,input[type=text],input[type=number],textarea{min-height:44px;width:100%;padding:8px 10px;border:2px solid var(--line);border-radius:8px;background:var(--deep);color:#fff}
+input[type=range]{width:100%;height:44px;accent-color:var(--hot)}input[type=checkbox]{width:24px;height:24px;accent-color:var(--hot);flex:none}
+input[type=color]{width:52px;height:44px;border:0;background:none;padding:0}
+label{display:block;font-size:15px}label.ck{display:flex;gap:10px;align-items:center;min-height:44px}
+main{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+section{display:none;padding:18px 16px 28px;max-width:1240px;margin:auto}section.on{display:block}
+#drive.on{display:flex;flex-direction:column;gap:12px;min-height:100%;padding-block:12px}
+nav{display:flex;background:var(--deep);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border-radius:0;padding:10px 2px;background:none;color:var(--soft)}nav button.on{background:#fff;color:var(--pi)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row.sp{justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px}
+.card{background:var(--deep);border-radius:12px;padding:16px}.card select,.card input[type=text]{background:var(--bg)}.card button:not(.hot):not(.white){background:var(--bg)}
+.mapw{position:relative;flex:1;min-height:220px}.mapw canvas{position:absolute;inset:0;width:100%;height:100%}
+#tmapw{height:min(48vh,440px)}
+#panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px}
+.panel{background:var(--paper);color:var(--pi);border-radius:14px;padding:12px;user-select:none;-webkit-user-select:none}
+.panel .top{display:flex;gap:10px;align-items:center;justify-content:space-between}.dot{width:18px;height:18px;border-radius:50%;flex:none;border:2px solid #fff;box-shadow:0 0 0 2px var(--pi)}
+.nm{font-size:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.hp{height:10px;background:#d5daf2;border-radius:5px;overflow:hidden;margin:8px 0}.hp i{display:block;height:100%;background:var(--hot);width:100%}
+.ctl{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:8px}.panel button{background:var(--bg);color:#fff;min-height:54px;padding:4px 6px}
+.panel .steer{font-size:30px}.panel .brk{background:var(--hot);color:#200500}
+.sp1{text-align:center;align-self:center}.sp1 b{font-size:38px;display:block}
+.wp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wp button{position:relative;overflow:hidden;font-size:15px}
+.wp button i{position:absolute;inset:0 auto 0 0;width:0;background:var(--pi);opacity:.55}.wp span{position:relative}
+.stat{display:flex;justify-content:space-between;font-size:14px;gap:8px}
+.empty{margin:auto;text-align:center;max-width:520px}.empty .row{justify-content:center;margin-top:16px}
+ol.rank{list-style:none;padding:0;margin:0}ol.rank li{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}ol.rank .big{font-size:22px;width:1.4em}ol.rank span:last-child{margin-left:auto;text-align:right}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-bottom:16px}
+.modes button{text-align:left;padding:12px 14px;align-self:stretch}.modes button.on{background:#fff;color:var(--pi)}.modes b{display:block;font:800 22px/1.1 "Saira Condensed",sans-serif}.modes span{font-size:14px;font-weight:400}
+.pieces{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.pieces button{min-width:44px;padding:6px 10px}.pieces button.on{background:var(--hot);color:#200500}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#fff;color:var(--pi);padding:10px 18px;border-radius:8px;font-weight:600;max-width:90vw;z-index:9;visibility:hidden}#toast.on{visibility:visible}
+#count{position:fixed;inset:0;display:none;place-items:center;font-size:min(50vw,320px);pointer-events:none;z-index:8;color:#fff;-webkit-text-stroke:6px var(--pi);paint-order:stroke fill}
+dialog{border:0;border-radius:14px;background:var(--deep);color:#fff;width:min(92vw,480px);padding:22px}dialog::backdrop{background:#0a1240cc}
+[hidden]{display:none!important}pre{background:var(--deep);padding:12px;border-radius:8px;font-size:13px;height:230px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
+.warn{background:var(--hot);color:#200500;border-radius:8px;padding:10px 14px;margin:0 0 14px}
+@media(max-width:600px){#drive.on{padding:8px 12px;gap:8px}#drive .mapw{min-height:150px}.panel{padding:10px}.panel button{min-height:44px}.panel .top{min-height:0}.hp{margin:5px 0}.wp,.ctl{gap:6px}.sp1 b{font-size:32px;line-height:1}}
+@media(orientation:landscape) and (max-height:560px){#drive.on{flex-direction:row}.mapw{min-width:34%}#panels{flex:1.6}nav button{min-height:40px;padding:4px}header{padding-block:4px}}
+</style></head><body>
+<header><h1>Overdrive Zentrale</h1><div class="row"><span id="clock" class="big" style="font-size:24px"></span><button id="stop" class="hot">Alle stoppen</button></div></header>
+<main>
+<section id="drive" class="on"><div class="mapw"><canvas id="map" aria-label="Streckenkarte mit Autos"></canvas></div><div id="panels"></div></section>
+<section id="cars"><h2>Autos</h2><div id="btwarn"></div><div class="row" style="margin-bottom:18px"><button id="addble" class="hot">Auto verbinden</button><button id="addsim">Testauto hinzufügen</button><label class="row">Startspur <select id="startlane" style="width:auto"><option value="0">ganz links</option><option value="1" selected>halb links</option><option value="2">halb rechts</option><option value="3">ganz rechts</option></select></label></div><div id="carlist" class="grid"></div></section>
+<section id="track"><h2>Strecke</h2><div class="grid"><div><div class="mapw" id="tmapw"><canvas id="tmap" aria-label="Streckenplan"></canvas></div><p id="tinfo"></p></div>
+<div><h3>Automatisch scannen</h3><p class="soft">Ein Auto fährt eine Runde und zeichnet die Strecke auf. Die anderen Autos vorher herunternehmen.</p><div class="row"><select id="scancar" style="flex:1"></select><button id="scan" class="hot">Scan starten</button></div>
+<h3 style="margin-top:22px">Selbst bauen</h3><div id="plist" class="pieces"></div><div class="pieces" id="padd"></div><div class="row"><button id="pdel">Teil löschen</button><button id="pundo">Rückgängig</button><button id="tdir">Fahrtrichtung umkehren</button></div>
+<h3 style="margin-top:22px">Gespeicherte Strecken</h3><div class="row" style="margin-top:8px"><select id="tsel" style="flex:1"></select><button id="tload">Laden</button><button id="tdel">Löschen</button></div><div class="row" style="margin-top:8px"><input type="text" id="tname" aria-label="Name der Strecke" placeholder="Name der Strecke" style="flex:1"><button id="tsave" class="white">Speichern</button></div></div></div></section>
+<section id="race"><h2>Rennen</h2><div id="modes" class="modes"></div><div class="grid"><div><div id="goal"></div><label class="ck"><input type="checkbox" id="weap"> Waffen und Turbo erlaubt</label><div class="row" style="margin-top:8px"><button id="go" class="hot">Rennen starten</button><button id="abort">Abbrechen</button></div><p id="racehint" class="soft"></p></div><div><h3>Rangliste</h3><ol id="rank" class="rank"></ol></div><div><h3>Bestzeiten</h3><ol id="best" class="rank"></ol><h3 style="margin-top:20px">Letzte Rennen</h3><ol id="hist" class="rank"></ol></div></div></section>
+<section id="more"><h2>Mehr</h2><div class="grid"><div><h3>Fahren</h3><label>Höchsttempo <output id="maxo"></output><input type="range" id="max" min="400" max="1200" step="50"></label><label class="ck"><input type="checkbox" id="assist"> Kurvenbremse (braucht eine Strecke)</label><label class="ck"><input type="checkbox" id="swap"> Links und rechts tauschen</label><label class="ck"><input type="checkbox" id="tilt"> Spieler 1 lenkt durch Neigen</label>
+<h3 style="margin-top:18px">Ton</h3><label class="ck"><input type="checkbox" id="snd"> Effekte</label><label class="ck"><input type="checkbox" id="eng"> Motorgeräusch</label><label class="ck"><input type="checkbox" id="voice"> Rennansagen</label></div>
+<div><h3>Tasten und Gamepad</h3><p><b>Spieler 1:</b> Pfeiltasten für Tempo und Spur. U Laser, I Rakete, O EMP, J Mine, K Schild, L Turbo, Punkt wendet.</p><p><b>Spieler 2:</b> WASD für Tempo und Spur. Q Laser, E Rakete, R EMP, F Mine, G Schild, T Turbo, C wendet.</p><p><b>Gamepad:</b> rechter Trigger Gas, Stick oder Steuerkreuz Spur, A/B/X/Y und LB/RB Waffen, Select wendet.</p><p><b>Leertaste:</b> alle stoppen und weiterfahren.</p>
+<h3 style="margin-top:18px">Daten</h3><div class="row"><button id="exp">Sicherung speichern</button><button id="imp">Sicherung laden</button><button id="wipe">Statistik löschen</button><input type="file" id="impf" accept=".json" hidden></div></div>
+<div><h3>Labor</h3><p class="soft">Alle Nachrichten der Autos, live. Eigene Befehle als Hex eingeben: erstes Byte ist die Länge, z. B. 01 1a für den Akkustand.</p><pre id="log"></pre><div class="row"><select id="rawcar" style="flex:1"></select><input type="text" id="raw" aria-label="Hex-Befehl" value="01 1a" style="flex:1"><button id="rawgo">Senden</button></div><label class="ck"><input type="checkbox" id="logon"> Nachrichten mitschreiben</label></div></div></section>
+</main>
+<nav id="nav"></nav><div id="toast" role="status"></div><div id="count" class="big"></div>
+<dialog id="dlg"><h2 id="dt"></h2><ol id="dl" class="rank"></ol><button class="hot" id="dx" style="margin-top:16px">Fertig</button></dialog>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),now=()=>performance.now(),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const mod=(a,n)=>((a%n)+n)%n,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const fmt=ms=>ms==null?'–':(ms/1000).toFixed(2).replace('.',',')+' s';
+
+/* ---------- Speicher ---------- */
+const DEF={set:{max:900,assist:true,swap:false,tilt:false,snd:true,eng:false,voice:true},tracks:{},cur:null,best:[],hist:[],cars:{}};
+let DB=structuredClone(DEF);
+try{const s=JSON.parse(localStorage.overdrive||'{}');DB={...DB,...s,set:{...DEF.set,...s.set}}}catch{}
+const save=()=>{try{localStorage.overdrive=JSON.stringify(DB)}catch{}};
+let tt;function toast(m){$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),2800)}
+
+/* ---------- Protokoll (Anki drive-sdk) ---------- */
+const uuid=x=>`be15bee${x}-6186-407e-8381-0bd89c4d8df4`,SVC=uuid('f'),RX=uuid('0'),TX=uuid('1');
+const LANES=[-66,-22,22,66];
+const msg=(id,n,fill)=>{const b=new Uint8Array(n+2),d=new DataView(b.buffer);b[0]=n+1;b[1]=id;fill&&fill(d,b);return b};
+const P={
+ sdk:()=>msg(0x90,2,(d,b)=>{b[2]=1;b[3]=1}),
+ speed:(v,a)=>msg(0x24,5,d=>{d.setInt16(2,v,true);d.setInt16(4,a,true)}),
+ offset:o=>msg(0x2c,4,d=>d.setFloat32(2,o,true)),
+ lane:(o,v=300,a=2500)=>msg(0x25,10,d=>{d.setUint16(2,v,true);d.setUint16(4,a,true);d.setFloat32(6,o,true)}),
+ uturn:()=>msg(0x32,2,(d,b)=>{b[2]=3}),
+ battery:()=>msg(0x1a,0),version:()=>msg(0x18,0),ping:()=>msg(0x16,0),bye:()=>msg(0x0d,0),
+ head:on=>msg(0x1d,1,(d,b)=>{b[2]=on?0x11:0x01}),
+ brake:on=>msg(0x1d,1,(d,b)=>{b[2]=on?0x22:0x02}),
+ rgb:(r,g,bl,eff=0,rate=10)=>msg(0x33,16,(d,b)=>{b[2]=3;[[0,r],[3,g],[2,bl]].forEach(([c,v],i)=>b.set([c,eff,eff==1||eff==2||eff==3?0:v,v,rate],3+i*5))})
+};
+
+/* ---------- Strecke ---------- */
+const CURVE=[17,18,20,23,24,27],STRAIGHT=[36,39,40,48,51,57],START=[33,34];
+const PN={S:'Start',G:'Gerade',L:'Links',R:'Rechts',X:'Kreuzung',J:'Sprung'};
+const PRE={'Oval':'SGRRGGRR','Rundkurs groß':'SGGRGRGGGRGR','Schikane':'SGGRRGLRRLRR','Acht':'SXRRRXGLGLGL'};
+let track={name:'Oval',p:[...PRE.Oval],rev:null},sel=-1,undo=[],geo=[];
+function build(){let x=0,y=0,h=0;geo=track.p.map(t=>{const g={t,x,y,h},c=Math.cos(h),s=Math.sin(h);if(t=='L'||t=='R'){const k=t=='R'?1:-1;x+=.5*c-.5*k*s;y+=.5*s+.5*k*c;h+=k*Math.PI/2}else{x+=c;y+=s}return g});
+ geo.closed=Math.hypot(x,y)<.05&&Math.abs(Math.sin(h/2))<.05}
+const isC=t=>t=='L'||t=='R';
+function pt(i,t,off){const g=geo[mod(i,geo.length)],o=off/560,c=Math.cos(g.h),s=Math.sin(g.h);let fx,fy,a=0;
+ if(isC(g.t)){const k=g.t=='R'?1:-1,r=.5-k*o;a=k*t*Math.PI/2;fx=r*Math.sin(t*Math.PI/2);fy=k*(.5-r*Math.cos(t*Math.PI/2))}else{fx=t;fy=o}
+ return{x:g.x+fx*c-fy*s,y:g.y+fx*s+fy*c,h:g.h+a}}
+const plen=(t,off)=>isC(t)?(280-(t=='R'?1:-1)*off)*Math.PI/2:560;
+function setTrack(t,rm){track=t;sel=-1;build();DB.cur={...t};save();cars.forEach(c=>{c.idx=null;if(!rm&&c.tr&&c.tr.reset)c.tr.reset()});mines=[];drawTrackUI()}
+
+/* ---------- Verbindungen: Bluetooth und Testauto ---------- */
+class Ble{
+ constructor(dev){this.dev=dev;this.q=[];this.closed=false}
+ async open(car){this.car=car;if(!this.h){this.h=()=>{if(!this.closed)this.retry()};this.dev.addEventListener('gattserverdisconnected',this.h)}await this.link()}
+ async link(){const g=await this.dev.gatt.connect(),s=await g.getPrimaryService(SVC);this.tx=await s.getCharacteristic(TX);const rx=await s.getCharacteristic(RX);
+  await rx.startNotifications();rx.addEventListener('characteristicvaluechanged',e=>this.car.recv(new Uint8Array(e.target.value.buffer,e.target.value.byteOffset,e.target.value.byteLength).slice()));this.q=[];this.car.ready()}
+ async retry(){const c=this.car;c.online=false;c.idx=null;uiCars();toast(c.name+' hat die Verbindung verloren');for(let i=0;i<5&&!this.closed;i++){await new Promise(r=>setTimeout(r,1000*(i+1)));if(this.closed)return;try{await this.link();toast(c.name+' ist wieder da');return}catch{}}if(!this.closed)uiCars()}
+ send(b,key,first){if(key)this.q=this.q.filter(e=>e.key!=key);this.q[first?'unshift':'push']({b,key});this.run()}
+ async run(){if(this.busy)return;this.busy=true;while(this.q.length&&this.dev.gatt.connected){const{b}=this.q.shift();try{this.tx.writeValueWithoutResponse?await this.tx.writeValueWithoutResponse(b):await this.tx.writeValue(b)}catch(e){this.err=e}}this.busy=false}
+ close(){this.closed=true;setTimeout(()=>this.dev.gatt.connected&&this.dev.gatt.disconnect(),250)}
+}
+class Sim{ // verhält sich auf Byte-Ebene wie ein echtes Auto
+ constructor(){this.v=0;this.tv=0;this.a=1000;this.off=0;this.to=0;this.dir=1;this.bat=4050;this.sim=true}
+ async open(car){this.car=car;this.reset();this.iv=setInterval(()=>this.step(.04),40);await 0;car.ready()}
+ reset(){this.i=track.p.length-1;this.t=Math.max(.05,.85-.2*(cars.indexOf(this.car)>=0?cars.indexOf(this.car):cars.length));this.dir=1;this.said=0}
+ out(b){const c=this.car;setTimeout(()=>c.recv(b),0)}
+ send(b){const d=new DataView(b.buffer);switch(b[1]){
+  case 0x24:this.tv=d.getInt16(2,true);this.a=d.getInt16(4,true);break;case 0x2c:this.off=this.to=d.getFloat32(2,true);break;
+  case 0x25:if(this.v>50)this.to=d.getFloat32(6,true);break;case 0x32:this.dir*=-1;this.off*=-1;this.to*=-1;this.t=1-this.t;break;
+  case 0x1a:this.out(msg(0x1b,2,d=>d.setUint16(2,this.bat,true)));break;case 0x18:this.out(msg(0x19,2,d=>d.setUint16(2,0x2fff,true)));break;case 0x16:this.out(msg(0x17,0))}}
+ type(){const t=track.p[mod(this.i,track.p.length)];return this.dir<0&&isC(t)?(t=='L'?'R':'L'):t}
+ pos(){const t=this.type(),id={S:33,G:36,L:17,R:17,X:10,J:58}[t];this.out(msg(0x27,15,(d,b)=>{b[2]=this.said*3;b[3]=id;d.setFloat32(4,this.off,true);d.setUint16(8,this.v,true);b[10]=this.dir<0?0x40:0}))}
+ step(dt){const dv=this.a*dt;this.v+=clamp(this.tv-this.v,-dv,dv);if(this.v<1)return;this.bat-=dt*.05;this.off+=clamp(this.to-this.off,-300*dt,300*dt);
+  const t=this.type(),L=plen(t,this.off);this.t+=this.v*dt/L;
+  if(!this.said&&this.t>.08){this.pos();this.said=1}if(this.said==1&&this.t>.6){this.pos();this.said=2}
+  if(this.t>=1){const k=isC(t)?(t=='R'?1:-1):0;this.out(msg(0x29,16,(d,b)=>{d.setFloat32(4,this.off,true);b[16]=Math.round((L+k*31)/10);b[17]=Math.round((L-k*31)/10)}));this.t-=1;this.i+=this.dir;this.said=0}}
+ close(){clearInterval(this.iv)}
+}
+
+/* ---------- Auto ---------- */
+let cars=[],mines=[],shots=[],nid=1,paused=false,pauseAt=0,scan=null,race=null;
+const COL=['#ff4a1c','#ffd21f','#19c3ff','#ff5fb0','#b9f03c','#ffffff','#b58cff','#ff9a3d'];
+const CTRL={p1:'Spieler 1',p2:'Spieler 2',g0:'Gamepad 1',g1:'Gamepad 2',g2:'Gamepad 3',g3:'Gamepad 4',k1:'Computer leicht',k2:'Computer mittel',k3:'Computer schwer',off:'Parkt'};
+const W={laser:{n:'Laser',cd:900},rocket:{n:'Rakete',cd:6000},emp:{n:'EMP',cd:9000},mine:{n:'Mine',cd:6000},shield:{n:'Schild',cd:10000},turbo:{n:'Turbo',cd:8000}},WK=Object.keys(W);
+class Car{
+ constructor(tr,key,name){const m=DB.cars[key]||{};this.key=key;this.id=nid++;this.tr=tr;this.name=m.name||name;this.color=m.color||COL[(this.id-1)%COL.length];
+  this.ctrl=['p1','p2','k1','k2','k3'].find(k=>!cars.some(c=>c.ctrl==k))||'k2';this.thr=0;this.lane=+$('startlane').value;this.off=LANES[this.lane];this.speed=0;this.sent=-1;this.online=false;
+  this.idx=null;this.dir=1;this.pid=0;this.pend=false;this.ent=now();this.cd={};this.fx={};this.head=true;this.light=m.light||{eff:0};this.fresh()}
+ fresh(){this.hp=100;this.laps=0;this.since=0;this.lapT=null;this.last=null;this.bestL=null;this.kills=0;this.pts=0;this.out=false;this.done=null;this.fx={};this.cd={};this.armed=false}
+ store(){DB.cars[this.key]={name:this.name,color:this.color,light:this.light};save()}
+ send(b,key,first){log(this,'→',b);if(this.online)this.tr.send(b,key,first)}
+ ready(){this.online=true;this.sent=-1;this.send(P.sdk());this.send(P.offset(this.off));this.send(P.version());this.send(P.battery());this.send(P.head(this.head));this.glow();uiCars()}
+ glow(){const c=this.color,h=i=>Math.round((parseInt(c.slice(i,i+2),16)/255)**2*14);this.send(P.rgb(h(1),h(3),h(5),this.light.eff,this.light.eff?12:0),'rgb')}
+ flash(r,g,b,ms=800){this.send(P.rgb(r,g,b,3,60),'rgb');clearTimeout(this.ft);this.ft=setTimeout(()=>this.glow(),ms)}
+ steer(d){if(!this.out)this.go(clamp(this.lane+(DB.set.swap?-d:d),0,3))}
+ go(l){if(l==this.lane||this.speed<40&&this.sent<=0)return;this.lane=l;this.send(P.offset(this.off));this.send(P.lane(LANES[l]))}
+ uturn(){if(this.sent<=0)return;this.send(P.uturn());this.dir*=-1;this.lane=3-this.lane;this.off*=-1;this.since=0;this.armed=false;this.turned=now()}
+ frac(){return clamp((now()-this.ent)*this.speed/1000/plen(this.idx==null?'G':this.t0(),this.off),0,.98)}
+ t0(){const t=track.p[mod(this.idx,track.p.length)];return this.dir<0&&isC(t)?(t=='L'?'R':'L'):t}
+ gp(){return this.idx==null?null:mod(this.idx+(this.dir>0?this.frac():1-this.frac()),track.p.length)}
+ rank(){return this.done!=null?1e9-this.done:(this.out?-1e6:0)+this.laps*1000+this.since+this.frac()}
+ recv(b){log(this,'←',b);const d=new DataView(b.buffer);if(b.length<2)return;switch(b[1]){
+  case 0x1b:if(b.length>3)this.mv=d.getUint16(2,true);uiBat(this);break;case 0x19:if(b.length>3)this.fw=d.getUint16(2,true);break;
+  case 0x17:toast(this.name+' antwortet in '+Math.round(now()-this.pt)+' ms');break;
+  case 0x3f:if(b.length>4)this.charge=!!b[3];uiBat(this);break;
+  case 0x2b:this.idx=null;this.pid=0;this.pend=true;this.speed=0;this.lost=now();toast(this.name+' ist von der Strecke');if(scan&&scan.car==this)endScan('Scan abgebrochen: Auto ist von der Strecke gekommen.');break;
+  case 0x27:if(b.length>=11){this.off=d.getFloat32(4,true);this.speed=d.getUint16(8,true);this.onPos(b[3],!!(b[10]&0x40))}break;
+  case 0x29:this.onTrans(b);break;case 0x2d:if(b.length>=6)this.off=d.getFloat32(2,true)}}
+ onTrans(b){if(b.length>=18){const df=b[17]-b[16];if(scan&&scan.car==this&&scan.list.length)scan.list.at(-1).df=(scan.list.at(-1).df||0)+df}
+  const e=this.early;this.early=0;if(e&&now()-e<150)return;if(this.pend)this.enter(0,null);this.pend=true}
+ onPos(id,rev){if(this.pend){this.pend=false;this.enter(id,rev)}else if(id!=this.pid){this.early=this.pid?now():0;this.enter(id,rev)}}
+ enter(id,rev){const st=START.includes(id);if(st&&START.includes(this.pid)&&now()-this.stT<2500||st&&START.includes(this.pid)&&this.pid!=id){this.pid=id;return}
+  this.pid=id;this.ent=now();this.since++;const n=track.p.length;
+  if(scan&&scan.car==this)scanPiece(id,rev);
+  if(st){this.stT=now();if(track.rev==null&&rev!=null)track.rev=rev;if(rev!=null)this.dir=rev==track.rev?1:-1;this.idx=Math.max(0,track.p.indexOf('S'));this.cross(n)}
+  else if(this.idx!=null)this.idx=mod(this.idx+this.dir,n)}
+ cross(n){const t=now(),ok=this.since>=Math.max(3,Math.floor((geo.closed?n:4)*.7));this.since=0;
+  if(!this.armed){this.armed=true;this.lapT=t;return}if(!ok)return;
+  const l=t-this.lapT;this.lapT=t;this.last=l;const rec=!this.bestL||l<this.bestL;if(rec)this.bestL=l;if(race&&race.on)this.laps++;
+  if(!this.tr.sim&&geo.closed){DB.best.push({n:this.name,t:l,s:track.name});DB.best.sort((a,b)=>a.t-b.t);DB.best=DB.best.slice(0,30);save()}
+  onLap(this,l,rec)}
+ target(){const T=now(),m=DB.set.max;if(!this.online||paused||this.ctrl=='off'&&!(scan&&scan.car==this))return 0;if(scan)return scan.car==this?450:0;
+  if(race&&!race.on||this.out||this.done!=null||this.fx.ko>T)return 0;let v=this.thr<=.02?0:250+this.thr*(m-250);if(!v)return 0;
+  if(this.fx.turbo>T)v=Math.min(1300,v*1.4);if(this.fx.slow>T)v*=.45;
+  if(DB.set.assist&&this.idx!=null&&geo.closed&&(isC(this.t0())||this.frac()>.5&&isC(track.p[mod(this.idx+this.dir,track.p.length)])))v=Math.min(v,Math.max(700,m*.8));return Math.round(v)}
+ tick(){const v=this.target();if(Math.abs(v-this.sent)>12||v==0&&this.sent!=0){const down=v<this.sent;this.send(P.speed(v,v==0?2500:down?1500:1000),'speed',v==0);if(v==0){this.speed=0}this.sent=v}}
+}
+
+/* ---------- Waffen ---------- */
+const gap=(a,b)=>{const n=track.p.length,x=a.gp(),y=b.gp();return x==null||y==null?null:mod((y-x)*a.dir,n)};
+const near=(a,b)=>Math.abs(a.off*a.dir-b.off*b.dir)<34;
+const alive=c=>c.online&&!c.out&&c.done==null&&c.ctrl!='off'&&!(c.fx.ko>now());
+const wOK=()=>race?race.on&&race.weap:true;
+function fire(c,k){const T=now(),w=W[k];if(!w||!alive(c)||paused||scan||!wOK()||c.cd[k]>T)return false;c.cd[k]=T+w.cd;
+ const seek=(r,l)=>cars.filter(o=>o!=c&&alive(o)&&(!l||near(c,o))).map(o=>[gap(c,o),o]).filter(e=>e[0]!=null&&e[0]<r).sort((a,b)=>a[0]-b[0])[0];
+ if(k=='turbo'){c.fx.turbo=T+2000;beep(200,700,.5,'sawtooth')}
+ if(k=='shield'){c.fx.shield=T+3000;c.flash(0,8,14,3000);beep(500,900,.3)}
+ if(k=='mine'){if(c.gp()!=null)mines.push({by:c,p:c.gp(),off:c.off*c.dir,t:T});beep(300,150,.2)}
+ if(k=='laser'){const h=seek(2.2,true);shot(c,h&&h[1],'#ffffff');beep(1400,300,.15,'square');h&&hurt(h[1],c,10,500)}
+ if(k=='rocket'){const h=seek(4,false);shot(c,h&&h[1],'#ffd21f');beep(150,60,.6,'sawtooth');h&&setTimeout(()=>alive(h[1])&&hurt(h[1],c,28,1200),450)}
+ if(k=='emp'){beep(80,900,.5,'triangle');const n=track.p.length;cars.forEach(o=>{if(o==c||!alive(o))return;const g=gap(c,o);if(g!=null&&Math.min(g,n-g)<1.5){shot(c,o,'#19c3ff');hurt(o,c,12,2500)}})}
+ return true}
+function shot(a,b,col){shots.push({a,b,col,t:now()})}
+function hurt(o,by,dmg,slow){const T=now();if(o.fx.shield>T){beep(900,900,.1);return}o.fx.slow=T+slow;o.hp-=dmg;o.flash(14,0,0);if(navigator.vibrate&&o.ctrl[0]=='p')navigator.vibrate(80);
+ if(o.hp<=0){o.hp=100;o.fx={ko:T+3500};by.kills++;o.flash(14,4,0,3500);beep(120,30,.9,'sawtooth');say(by.name+' erwischt '+o.name);if(race&&race.on&&race.mode=='king'&&race.king==o)crown(by);if(race&&race.on&&race.mode=='battle'&&by.kills>=race.goal)finish()}}
+function stepMines(){const T=now(),n=track.p.length;mines=mines.filter(m=>{if(T-m.t>25000)return false;for(const c of cars){if(!alive(c)||c==m.by&&T-m.t<3000||c.gp()==null)continue;const g=mod(c.gp()-m.p,n);if(Math.min(g,n-g)<.18&&Math.abs(c.off*c.dir-m.off)<30){hurt(c,m.by,30,1500);beep(100,40,.6,'sawtooth');return false}}return true});shots=shots.filter(s=>T-s.t<450)}
+
+/* ---------- Computergegner ---------- */
+function ai(c){const k=+c.ctrl[1],T=now();c.thr=[0,.45,.7,.95][k];if(T<(c.think||0))return;c.think=T+[0,1400,900,500][k]*(.6+Math.random()*.8);if(c.idx==null)return;
+ const nx=track.p[mod(c.idx+c.dir,track.p.length)],t=c.dir<0&&isC(nx)?(nx=='L'?'R':'L'):nx;let want=c.lane;if(k>1&&isC(t))want=t=='L'?0:3;else if(Math.random()<.25)want=Math.floor(Math.random()*4);
+ const f=cars.filter(o=>o!=c&&o.online&&o.idx!=null).map(o=>[gap(c,o),o]).sort((a,b)=>a[0]-b[0])[0];if(f&&f[0]<1.2&&near(c,f[1])&&f[1].speed<=c.speed)want=c.lane>1?c.lane-1:c.lane+1;
+ if(want!=c.lane)c.go(c.lane+Math.sign(want-c.lane));
+ if(race&&wOK()&&Math.random()<.3+k*.2){const g=f?f[0]:99,b=cars.some(o=>o!=c&&alive(o)&&gap(o,c)!=null&&gap(o,c)<1.5);if(g<2&&near(c,f[1]))fire(c,'laser');if(g<3.5)fire(c,'rocket');else if(g<1.4)fire(c,'emp');else fire(c,'turbo');if(b)fire(c,Math.random()<.5?'mine':'shield')}}
+
+/* ---------- Rennen ---------- */
+const MODES={race:['Rennen','Wer die Runden zuerst schafft, gewinnt.','Runden',5,true],time:['Zeitfahren','Jeder fährt gegen die Uhr, die beste Runde zählt.','Minuten',2,false],battle:['Kampf','Wer zuerst genug Gegner ausschaltet, gewinnt.','Abschüsse',3,true],king:['König der Strecke','Krone halten bringt Punkte. Wer den König ausschaltet, bekommt sie.','Punkte',60,true],elim:['Ausscheiden','Nach jeder Runde fliegt der Letzte raus.',null,0,true]};
+let mode='race';
+function crown(c){race.king=c;say(c.name+' ist König');c.flash(14,10,0,1500)}
+async function startRace(){const f=cars.filter(c=>c.online&&c.ctrl!='off');if(scan||race)return;const need=mode=='race'||mode=='time'?1:2;if(f.length<need)return toast(need==1?'Erst ein Auto hinzufügen':'Dafür braucht es mindestens zwei Autos');
+ const weap=$('weap').checked;if((weap&&mode!='race'||mode=='king'||mode=='battle')&&!geo.closed)return toast('Dafür braucht es eine geschlossene Strecke. Erst scannen.');
+ resume();const g=$('goalv')?clamp(+$('goalv').value||1,1,999):0;const r=race={mode,goal:g,weap:weap||mode=='battle'||mode=='king',on:false,cars:f};cars.forEach(c=>{c.fresh();c.tr.reset&&c.tr.reset();c.idx=null;c.pid=0;c.pend=false;c.early=0;if(c.ctrl[0]!='k')c.thr=0});mines=[];show('drive');
+ const el=$('count');el.style.display='grid';for(const n of[3,2,1]){el.textContent=n;say(n);beep(440,440,.2);f.forEach(c=>c.flash(14,0,0,900));await new Promise(s=>setTimeout(s,1000));if(race!=r){el.style.display='none';return}}
+ el.textContent='Los!';say('Los!');beep(880,880,.5);f.forEach(c=>c.flash(0,14,0,900));r.on=true;r.t0=now();if(mode=='king')crown(f[Math.floor(Math.random()*f.length)]);setTimeout(()=>el.style.display='none',700)}
+const ranked=()=>{const l=(race?race.cars:cars.filter(c=>c.online)).slice(),m=race?race.mode:'race';return l.sort((a,b)=>m=='time'?(a.bestL||1e9)-(b.bestL||1e9):m=='battle'?b.kills-a.kills||a.hp-b.hp:m=='king'?b.pts-a.pts:b.rank()-a.rank())};
+const score=(c,m)=>m=='time'?fmt(c.bestL):m=='battle'?c.kills+' Abschüsse':m=='king'?Math.floor(c.pts)+' Punkte':m=='elim'?(c.out?'raus':'Runde '+(c.laps+1)):c.done!=null?fmt(c.done):'Runde '+(c.laps+1);
+function onLap(c,l,rec){if(!race||!race.on)return;if(race.mode=='race'){if(c.laps>=race.goal&&c.done==null){c.done=now()-race.t0;say(c.name+' ist im Ziel');if(race.cars.every(x=>x.done!=null||!x.online))finish();else if(!race.end)race.end=now()+45000}else if(c.laps==race.goal-1)say(c.name+', letzte Runde')}
+ if(!race)return;
+ if(race.mode=='time'&&rec)say(c.name+', '+(l/1000).toFixed(1).replace('.',',')+' Sekunden');
+ if(race.mode=='elim'){const a=race.cars.filter(x=>!x.out&&x.online);race.lap=race.lap||1;if(a.length>1&&a.filter(x=>x.laps>=race.lap).length>=a.length-1){const z=a.sort((x,y)=>x.rank()-y.rank())[0];z.out=true;z.rankOut=now();race.lap++;say(z.name+' ist raus');if(a.length==2)finish()}}}
+function finish(){if(!race)return;const r=race,l=ranked();if(r.mode=='elim')l.sort((a,b)=>(b.rankOut&&b.out?b.rankOut:1e12)-(a.rankOut&&a.out?a.rankOut:1e12));const rows=l.map(c=>({n:c.name,c:c.color,s:c.done==null&&r.mode=='race'?'nicht im Ziel':r.mode=='elim'?(c.out?'raus':'Sieger'):score(c,r.mode)}));race=null;cars.forEach(c=>{c.thr=0;c.sent=-1;c.out=false;c.done=null});mines=[];paused=true;pauseAt=now();
+ DB.hist.unshift({m:MODES[r.mode][0],w:rows[0].n,s:rows[0].s,d:new Date().toLocaleDateString('de-DE')});DB.hist=DB.hist.slice(0,15);save();say(rows[0].n+' gewinnt');l[0].flash(14,14,14,3000);$('dt').textContent=rows[0].n+' gewinnt';$('dl').innerHTML=rk(rows);$('dlg').showModal();uiRace()}
+const rk=rows=>rows.map((r,i)=>`<li><span class="big">${i+1}</span><i class="dot" style="background:${esc(r.c||'#fff')}"></i><span>${esc(r.n)}</span><span>${esc(r.s)}</span></li>`).join('');
+function pause(){if(paused)return;paused=true;pauseAt=now();cars.forEach(c=>{c.sent=-1;c.tick()});uiStop()}
+function resume(){if(!paused)return;const d=now()-pauseAt;paused=false;if(race&&race.on){race.t0+=d;if(race.end)race.end+=d}cars.forEach(c=>{if(c.lapT)c.lapT+=d;c.ent=now();for(const o of[c.fx,c.cd])for(const k in o)o[k]+=d});mines.forEach(m=>m.t+=d);uiStop()}
+const uiStop=()=>{$('stop').textContent=paused?'Weiterfahren':'Alle stoppen'};
+
+/* ---------- Scan ---------- */
+function startScan(){const c=cars.find(c=>c.id==$('scancar').value&&c.online);if(scan)return endScan('Scan beendet.');if(race)return toast('Erst das Rennen beenden');if(!c)return toast('Erst ein Auto hinzufügen');resume();scan={car:c,list:[],on:false,t:now()};$('scan').textContent='Abbrechen';$('tinfo').textContent='Auto sucht das Startteil …'}
+function scanPiece(id,rev){const s=scan;if(START.includes(id)){if(s.on){const p=s.list.map(kind);track.rev=null;const t={name:'Gescannt '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),p,rev:s.rev};scan=null;setTrack(t,true);DB.tracks[t.name]=t;save();drawTrackUI();endScan(geo.closed?`Fertig: ${p.length} Teile erkannt und gespeichert.`:'Der Scan schließt sich nicht. Teile antippen und korrigieren, oder nochmal scannen.');return}s.on=true;s.rev=rev;s.list=[]}
+ if(s.on){s.list.push({id,rev});$('tinfo').textContent=s.list.length+' Teile erkannt …'}}
+function kind(p,i){if(!i)return'S';const d=p.df||0;if(p.id==10)return'X';if(p.id==58||p.id==63)return'J';if(CURVE.includes(p.id)||!STRAIGHT.includes(p.id)&&Math.abs(d)>=4)return Math.abs(d)<2?(p.rev?'L':'R'):d>0?'L':'R';return'G'}
+function endScan(m){const c=scan&&scan.car;scan=null;cars.forEach(x=>{x.sent=-1;if(x.ctrl[0]!='k')x.thr=0});paused=true;pauseAt=now();uiStop();$('scan').textContent='Scan starten';$('tinfo').textContent=m;toast(m)}
+
+/* ---------- Ton ---------- */
+let AC,eng;const ac=()=>{try{AC=AC||new(window.AudioContext||webkitAudioContext)();AC.state=='suspended'&&AC.resume()}catch{}};addEventListener('pointerdown',ac);addEventListener('keydown',ac);
+function beep(a,b,s,type='sine'){if(!AC||!DB.set.snd)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,b),t+s);g.gain.setValueAtTime(.14,t);g.gain.exponentialRampToValueAtTime(.001,t+s);o.connect(g).connect(AC.destination);o.start();o.stop(t+s)}
+function motor(){const c=cars.find(c=>c.ctrl=='p1'),v=c&&DB.set.eng?c.speed:0;if(!AC)return;if(!eng){if(!v)return;eng={o:AC.createOscillator(),g:AC.createGain(),f:AC.createBiquadFilter()};eng.o.type='sawtooth';eng.f.frequency.value=600;eng.o.connect(eng.f).connect(eng.g).connect(AC.destination);eng.g.gain.value=0;eng.o.start()}eng.o.frequency.setTargetAtTime(45+v*.12,AC.currentTime,.1);eng.g.gain.setTargetAtTime(v?.05:0,AC.currentTime,.1)}
+function say(t){if(!DB.set.voice||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';u.rate=1.15;if(speechSynthesis.pending)speechSynthesis.cancel();speechSynthesis.speak(u)}
+
+/* ---------- Karte ---------- */
+function drawMap(cv,edit){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h||!geo.length)return;const r=devicePixelRatio||1;if(cv.width!=Math.round(w*r)||cv.height!=Math.round(h*r)){cv.width=w*r;cv.height=h*r}const x=cv.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);
+ let a=1e9,b=1e9,c=-1e9,d=-1e9;geo.forEach((g,i)=>[0,.5,1].forEach(t=>{const p=pt(i,t,0);a=Math.min(a,p.x);b=Math.min(b,p.y);c=Math.max(c,p.x);d=Math.max(d,p.y)}));a-=.35;b-=.35;c+=.35;d+=.35;const s=Math.min(w/(c-a),h/(d-b),170),ox=(w-s*(c-a))/2-a*s,oy=(h-s*(d-b))/2-b*s;cv.tf={s,ox,oy};
+ const X=p=>[p.x*s+ox,p.y*s+oy],line=(i,off,t0=0,t1=1)=>{x.beginPath();for(let k=0;k<=12;k++)x.lineTo(...X(pt(i,t0+(t1-t0)*k/12,off)));x.stroke()};
+ const each=(wd,col,off)=>{x.lineWidth=wd;geo.forEach((g,i)=>{x.strokeStyle=typeof col=='function'?col(g,i):col;line(i,off)})};x.lineCap='butt';
+ x.save();x.translate(0,s*.05);each(.46*s,'#0b1c7a',0);x.restore();each(.44*s,'#fff',0);each(.38*s,(g,i)=>edit&&i==sel?'#ff4a1c':'#0a1240',0);
+ for(const o of LANES)each(Math.max(1,.012*s),(g)=>g.t=='J'?'#ffd21f':'#5a6fd8',o);
+ geo.forEach((g,i)=>{if(g.t=='S')for(let q=0;q<2;q++)for(let k=0;k<8;k++){x.strokeStyle=(k+q)%2?'#fff':'#0a1240';x.lineWidth=.0475*s;line(i,(-.166+k*.0475)*560,.45+q*.06,.51+q*.06)}});
+ {const p=pt(0,.75,0);x.save();x.translate(...X(p));x.rotate(p.h);x.fillStyle='#ff4a1c';x.beginPath();x.moveTo(.09*s,0);x.lineTo(-.06*s,-.08*s);x.lineTo(-.06*s,.08*s);x.fill();x.restore()}
+ const at=(c)=>{const g=c.gp();return pt(Math.floor(g),g%1,c.off*c.dir)};
+ mines.forEach(m=>{x.fillStyle='#ff4a1c';x.beginPath();x.arc(...X(pt(Math.floor(m.p),m.p%1,m.off)),.05*s,0,7);x.fill()});
+ shots.forEach(q=>{if(q.a.gp()==null)return;const p=at(q.a),e=q.b&&q.b.gp()!=null?at(q.b):{x:p.x+Math.cos(p.h)*q.a.dir,y:p.y+Math.sin(p.h)*q.a.dir};x.strokeStyle=q.col;x.lineWidth=.03*s;x.beginPath();x.moveTo(...X(p));x.lineTo(...X(e));x.stroke()});
+ cars.forEach(c=>{if(!c.online||c.gp()==null)return;const p=at(c),T=now();x.save();x.translate(...X(p));x.rotate(p.h+(c.dir<0?Math.PI:0));const u=s*.1;
+  if(c.fx.turbo>T){x.fillStyle='#ffd21f';x.beginPath();x.moveTo(-u,-u*.35);x.lineTo(-u*2.2,0);x.lineTo(-u,u*.35);x.fill()}
+  x.fillStyle=c.fx.ko>T?'#777':c.color;x.strokeStyle='#fff';x.lineWidth=Math.max(1.5,u*.12);x.beginPath();x.moveTo(-u,-u*.5);x.lineTo(u*.4,-u*.5);x.quadraticCurveTo(u*1.15,-u*.35,u*1.15,0);x.quadraticCurveTo(u*1.15,u*.35,u*.4,u*.5);x.lineTo(-u,u*.5);x.closePath();x.fill();x.stroke();x.fillStyle='#0a1240';x.fillRect(-u*.35,-u*.36,u*.6,u*.72);
+  if(c.fx.shield>T){x.strokeStyle='#19c3ff';x.lineWidth=u*.25;x.beginPath();x.arc(0,0,u*1.6,0,7);x.stroke()}x.restore();
+  x.font=`700 ${Math.max(13,s*.12)}px "Saira Condensed",sans-serif`;x.textAlign='center';x.fillStyle='#fff';x.strokeStyle='#0a1240';x.lineWidth=4;const[q,z]=X(p);const nm=(race&&race.king==c?'♛ ':'')+c.name;x.strokeText(nm,q,z-u*1.5);x.fillText(nm,q,z-u*1.5)})}
+
+/* ---------- Oberfläche ---------- */
+const TABS={drive:'Fahren',cars:'Autos',track:'Strecke',race:'Rennen',more:'Mehr'};let tab='drive';
+$('nav').innerHTML=Object.entries(TABS).map(([k,n])=>`<button data-t="${k}">${n}</button>`).join('');
+function show(t){tab=t;for(const k in TABS)$(k).classList.toggle('on',k==t);document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));uiRace();drawTrackUI()}
+$('nav').onclick=e=>e.target.dataset.t&&show(e.target.dataset.t);
+const batp=c=>c.mv?clamp(Math.round((c.mv-3400)/7),0,100):null,batTxt=c=>(c.charge?'lädt, ':'')+(batp(c)==null?'Akku –':'Akku ca. '+batp(c)+' %');
+function uiBat(c){document.querySelectorAll(`[data-bat="${c.id}"]`).forEach(e=>e.textContent=batTxt(c))}
+function uiCars(){$('carlist').innerHTML=cars.length?cars.map(c=>`<div class="card" data-c="${c.id}"><div class="row"><input type="color" data-f="color" value="${esc(c.color)}" aria-label="Farbe"><input type="text" data-f="name" value="${esc(c.name)}" maxlength="18" aria-label="Name" style="flex:1"></div><p class="soft">${c.online?'Verbunden':'Getrennt'}${c.tr.sim?', Testauto':''} · <span data-bat="${c.id}">${batTxt(c)}</span></p>
+ <label>Wer fährt?<select data-f="ctrl">${Object.entries(CTRL).map(([k,n])=>`<option value="${k}" ${k==c.ctrl?'selected':''}>${n}</option>`).join('')}</select></label><label style="margin-top:8px">Lichteffekt<select data-f="eff">${['Dauerlicht','Verblassen','Pulsieren','Blitzen','Zufall'].map((n,i)=>`<option value="${i}" ${i==c.light.eff?'selected':''}>${n}</option>`).join('')}</select></label>
+ <label style="margin-top:8px">Steht gerade auf Spur<select data-f="cal">${['ganz links','halb links','halb rechts','ganz rechts'].map((n,i)=>`<option value="${i}" ${i==c.lane?'selected':''}>${n}</option>`).join('')}</select></label>
+ <div class="row" style="margin-top:12px"><button data-a="find">Blinken</button><button data-a="head">Scheinwerfer</button><button data-a="ping">Ping</button><button data-a="${c.online?'bye':'again'}">${c.online?'Trennen':'Neu verbinden'}</button>${c.online?'':'<button data-a="bye">Entfernen</button>'}</div></div>`).join(''):'<p>Noch kein Auto. Auto einschalten, auf die Strecke stellen und verbinden. Oder mit Testautos ausprobieren.</p>';
+ const o=cars.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');$('scancar').innerHTML=$('rawcar').innerHTML=o||'<option value="">Kein Auto</option>';uiPanels();uiRace()}
+$('carlist').onchange=e=>{const f=e.target.dataset.f,c=cars.find(c=>c.id==e.target.closest('[data-c]')?.dataset.c);if(!f||!c)return;const v=e.target.value;if(f=='color'){c.color=v;c.glow()}if(f=='name')c.name=v.trim()||c.name;if(f=='eff'){c.light={eff:+v};c.glow()}if(f=='cal'){c.lane=+v;c.off=LANES[v];c.send(P.offset(c.off))}
+ if(f=='ctrl'){if(/^[pg]/.test(v))cars.forEach(o=>{if(o!=c&&o.ctrl==v)o.ctrl='off'});c.ctrl=v;c.thr=0}c.store();uiCars()};
+$('carlist').onclick=async e=>{const a=e.target.dataset.a,c=cars.find(c=>c.id==e.target.closest('[data-c]')?.dataset.c);if(!a||!c)return;if(a=='find')c.flash(14,14,14,3000);if(a=='head'){c.head=!c.head;c.send(P.head(c.head))}if(a=='ping'){c.pt=now();c.send(P.ping())}
+ if(a=='again'){try{c.tr.closed=false;await c.tr.link()}catch{toast('Auto nicht erreichbar. Ist es eingeschaltet?')}}
+ if(a=='bye'){if(scan&&scan.car==c)endScan('Scan beendet.');c.send(P.speed(0,2500),'speed',true);c.send(P.bye());c.online=false;c.tr.close();cars=cars.filter(x=>x!=c);if(race){race.cars=race.cars.filter(x=>x!=c);if(!race.cars.length)abortRace();else if(race.king==c)crown(race.cars[0])}uiCars()}};
+async function add(tr,key,name){if(cars.length>=8)return toast('Höchstens acht Autos');if(cars.some(c=>c.key==key))return toast('Dieses Auto ist schon dabei');const c=new Car(tr,key,name);cars.push(c);uiCars();try{await tr.open(c)}catch(e){cars=cars.filter(x=>x!=c);tr.closed=true;uiCars();toast('Verbinden hat nicht geklappt. Auto aus- und einschalten, dann nochmal.')}return c}
+const addSim=()=>{const n=[1,2,3,4,5,6,7,8].find(i=>!cars.some(c=>c.key=='sim'+i));return n&&add(new Sim,'sim'+n,'Testauto '+n)};
+async function addBle(){if(!navigator.bluetooth)return toast('Dieser Browser kann kein Bluetooth. Chrome oder Edge nehmen, am iPhone Bluefy.');try{const d=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]}]});await add(new Ble(d),d.id,'Auto '+(cars.length+1))}catch(e){if(e.name!='NotFoundError')toast('Bluetooth: '+e.message)}}
+$('addble').onclick=addBle;$('addsim').onclick=addSim;
+if(!navigator.bluetooth)$('btwarn').innerHTML='<p class="warn">Hier ist kein Bluetooth verfügbar. Für echte Autos die App in Chrome oder Edge öffnen (Android, Windows, Mac), am iPhone im Browser „Bluefy“. Testautos gehen überall.</p>';
+
+function uiPanels(){const h=cars.filter(c=>/^[pg]/.test(c.ctrl)&&c.online);$('panels').innerHTML=cars.length?(h.map(c=>`<div class="panel" data-c="${c.id}"><div class="top"><i class="dot" style="background:${esc(c.color)}"></i><span class="big nm">${esc(c.name)}</span><small style="color:inherit" data-bat="${c.id}">${batTxt(c)}</small></div><div class="hp"><i></i></div>
+ <div class="ctl"><button class="steer" data-a="l" aria-label="Spur nach links">◀</button><div class="sp1"><b class="big v">0</b><small style="color:inherit" class="i"></small></div><button class="steer" data-a="r" aria-label="Spur nach rechts">▶</button></div>
+ <input type="range" min="0" max="100" value="0" aria-label="Gas"><div class="ctl" style="grid-template-columns:1fr 1fr;margin-bottom:8px"><button class="brk" data-a="b">Bremse</button><button data-a="u">Wenden</button></div><div class="wp">${WK.map(k=>`<button data-w="${k}"><i></i><span>${W[k].n}</span></button>`).join('')}</div></div>`).join('')||'<p>Kein Auto ist einem Spieler zugeteilt. Unter „Autos“ auswählen, wer fährt.</p>'):`<div class="empty"><h2>Welche Autos fahren mit?</h2><p>Auto einschalten, auf die Strecke stellen, verbinden.</p><div class="row"><button class="hot" data-x="ble">Auto verbinden</button><button class="white" data-x="sim">Mit Testautos ausprobieren</button></div></div>`}
+$('panels').addEventListener('pointerdown',e=>{const b=e.target.closest('button'),c=cars.find(c=>c.id==e.target.closest('[data-c]')?.dataset.c);if(b&&c){act(c,b.dataset.a||b.dataset.w)}});
+$('panels').addEventListener('keydown',e=>{if(e.key=='Enter'){const b=e.target.closest('button'),c=cars.find(c=>c.id==e.target.closest('[data-c]')?.dataset.c);b&&c&&act(c,b.dataset.a||b.dataset.w)}});
+$('panels').addEventListener('input',e=>{const c=cars.find(c=>c.id==e.target.closest('[data-c]')?.dataset.c);if(c)gas(c,e.target.value/100)});
+$('panels').addEventListener('click',async e=>{const x=e.target.dataset.x;if(x=='ble')addBle();if(x=='sim'){await addSim();await addSim();const c=await addSim();if(c){c.ctrl='k2';cars[1].ctrl='k1';uiCars()}}});
+function gas(c,v){c.thr=clamp(v,0,1);if(paused&&v>0&&!$('dlg').open)resume()}
+function act(c,a){if(a=='l')c.steer(-1);else if(a=='r')c.steer(1);else if(a=='b'){c.thr=0;c.send(P.brake(true));setTimeout(()=>c.send(P.brake(false)),500)}else if(a=='u')c.uturn();else if(W[a]&&!fire(c,a)&&race&&!wOK())toast('In diesem Rennen sind Waffen aus')}
+function live(){const T=now();document.querySelectorAll('.panel').forEach(p=>{const c=cars.find(c=>c.id==p.dataset.c);if(!c)return;p.querySelector('.hp i').style.width=c.hp+'%';p.querySelector('.v').textContent=(c.speed*3.6/1000).toFixed(1).replace('.',',')+' km/h';
+  p.querySelector('.i').textContent=c.fx.ko>T?'Ausgeschaltet!':race?`Platz ${ranked().indexOf(c)+1} · ${score(c,race.mode)}`:c.last?'Runde '+fmt(c.last):c.idx==null?'Position noch unbekannt':'Freie Fahrt';const s=p.querySelector('input');if(document.activeElement!=s||Math.abs(s.value-c.thr*100)>2)s.value=c.thr*100;
+  p.querySelectorAll('.wp button').forEach(b=>{const k=b.dataset.w;b.firstChild.style.width=clamp(((c.cd[k]||0)-T)/W[k].cd*100,0,100)+'%';b.disabled=!!race&&!race.weap})});
+ if(race&&race.on){const t=(paused?pauseAt:T)-race.t0,l=race.mode=='time'?race.goal*60000-t:t;$('clock').textContent=`${Math.floor(Math.max(0,l)/60000)}:${String(Math.floor(Math.max(0,l)/1000)%60).padStart(2,'0')}`}else $('clock').textContent='';
+ if(tab=='race')$('rank').innerHTML=cars.length?rk(ranked().map(c=>({n:c.name,c:c.color,s:race?score(c,race.mode):c.last?fmt(c.last):'bereit'}))):'<li>Noch keine Autos</li>'}
+
+function uiRace(){$('modes').innerHTML=Object.entries(MODES).map(([k,m])=>`<button data-m="${k}" class="${k==mode?'on':''}"><b>${m[0]}</b><span>${m[1]}</span></button>`).join('');$('go').disabled=!!race;$('abort').disabled=!race;$('racehint').textContent='Alle Autos hintereinander kurz vor das Startteil stellen, in gleicher Richtung. '+(geo.closed?`Strecke: ${track.name}, ${track.p.length} Teile.`:'Die Strecke ist noch nicht geschlossen.');
+ $('best').innerHTML=DB.best.length?rk(DB.best.slice(0,8).map(b=>({n:b.n+', '+b.s,s:fmt(b.t)}))):'<li>Noch keine Runde mit echten Autos</li>';$('hist').innerHTML=DB.hist.length?DB.hist.slice(0,6).map(h=>`<li><span>${esc(h.m)}: ${esc(h.w)}</span><span>${esc(h.s)}</span></li>`).join(''):'<li>Noch keine Rennen</li>'}
+function setMode(k){mode=k;const m=MODES[k];$('goal').innerHTML=m[2]?`<label>${m[2]}<input type="number" id="goalv" min="1" max="999" value="${m[3]}"></label>`:'';$('weap').checked=m[4];$('weap').disabled=k=='battle'||k=='king';uiRace()}
+$('modes').onclick=e=>{const b=e.target.closest('button');b&&!race&&setMode(b.dataset.m)};$('go').onclick=()=>startRace().then(uiRace);
+function abortRace(){race=null;cars.forEach(c=>{c.thr=0;c.out=false;c.done=null});uiRace()}$('abort').onclick=abortRace;$('dx').onclick=()=>$('dlg').close();$('dlg').onclose=()=>{resume();uiStop()};
+
+function drawTrackUI(){$('plist').innerHTML=track.p.map((t,i)=>`<button data-i="${i}" class="${i==sel?'on':''}">${PN[t]}</button>`).join('');$('padd').innerHTML='<span class="soft" style="align-self:center">'+(sel>=0?'Ersetzen durch:':'Anfügen:')+'</span>'+Object.keys(PN).filter(k=>k!='S').map(k=>`<button data-k="${k}" class="white">${PN[k]}</button>`).join('');
+ const o=[...Object.keys(PRE),...Object.keys(DB.tracks)];$('tsel').innerHTML=o.map(n=>`<option ${n==track.name?'selected':''}>${esc(n)}</option>`).join('');if(!scan)$('tinfo').textContent=`${track.name}: ${track.p.length} Teile, ${geo.closed?'geschlossen':'noch offen'}. Teil antippen, um es zu ändern.`}
+function edit(f){if(race||scan)return toast('Gerade nicht möglich');undo.push({...track,p:[...track.p]});const p=[...track.p];const s=f(p);setTrack({...track,p});if(s!=null)sel=s;drawTrackUI()}
+$('plist').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;sel=sel==i?-1:+i;drawTrackUI()};
+$('padd').onclick=e=>{const k=e.target.dataset.k;if(!k)return;if(sel==0)return toast('Das Startteil bleibt an erster Stelle');const s=sel;edit(p=>{if(s>0){p[s]=k;return s}p.push(k)})};
+$('pdel').onclick=()=>{const s=sel<0?track.p.length-1:sel;if(s<1)return toast('Das Startteil bleibt');edit(p=>{p.splice(s,1)})};
+$('pundo').onclick=()=>{const u=undo.pop();u?setTrack(u):toast('Nichts rückgängig zu machen')};
+$('tdir').onclick=()=>edit(p=>{const r=p.slice(1).reverse().map(t=>t=='L'?'R':t=='R'?'L':t);p.splice(1,p.length,...r)});
+$('tload').onclick=()=>{if(race||scan)return toast('Gerade nicht möglich');const n=$('tsel').value;setTrack(DB.tracks[n]?structuredClone(DB.tracks[n]):{name:n,p:[...PRE[n]],rev:null})};
+$('tdel').onclick=()=>{const n=$('tsel').value;if(!DB.tracks[n])return toast('Vorlagen bleiben erhalten');delete DB.tracks[n];save();drawTrackUI();toast(n+' gelöscht')};
+$('tsave').onclick=()=>{const n=$('tname').value.trim();if(!n)return toast('Erst einen Namen eingeben');if(PRE[n])return toast('So heißt schon eine Vorlage');track.name=n;DB.tracks[n]=structuredClone(track);DB.cur=track;save();$('tname').value='';drawTrackUI();toast('Gespeichert')};
+$('tmap').onclick=e=>{const f=$('tmap').tf;if(!f)return;const x=(e.offsetX-f.ox)/f.s,y=(e.offsetY-f.oy)/f.s;let b=-1,m=.3;geo.forEach((g,i)=>{const p=pt(i,.5,0),d=Math.hypot(p.x-x,p.y-y);if(d<m){m=d;b=i}});sel=b==sel?-1:b;drawTrackUI()};$('scan').onclick=startScan;
+
+/* Einstellungen, Daten, Labor */
+for(const k of['assist','swap','tilt','snd','eng','voice']){$(k).checked=DB.set[k];$(k).onchange=async e=>{DB.set[k]=e.target.checked;save();if(k=='tilt'&&e.target.checked&&window.DeviceOrientationEvent?.requestPermission){try{await DeviceOrientationEvent.requestPermission()}catch{}}}}
+const showMax=()=>$('maxo').textContent=(DB.set.max*.0036).toFixed(1).replace('.',',')+' km/h';$('max').value=DB.set.max;showMax();$('max').oninput=e=>{DB.set.max=+e.target.value;showMax();save()};
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(DB)],{type:'application/json'}));a.download='overdrive-sicherung.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('imp').onclick=()=>$('impf').click();$('impf').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.set||!d.tracks)throw 0;for(const t of[...Object.values(d.tracks),d.cur].filter(Boolean))if(!Array.isArray(t.p)||t.p[0]!='S'||t.p.some(k=>!PN[k]))throw 0;DB={...structuredClone(DEF),...d};save();location.reload()}catch{toast('Das ist keine passende Sicherung')}};
+let wipeT=0;$('wipe').onclick=()=>{if(now()-wipeT>4000){wipeT=now();return toast('Zum Löschen nochmal tippen')}wipeT=0;DB.best=[];DB.hist=[];save();uiRace();toast('Statistik gelöscht')};
+const LOG=[];let logDirty=false;function log(c,d,b){if(!$('logon').checked)return;LOG.push(`${c.name} ${d} ${[...b].map(x=>x.toString(16).padStart(2,'0')).join(' ')}`);if(LOG.length>200)LOG.shift();logDirty=true}
+$('rawgo').onclick=()=>{const c=cars.find(c=>c.id==$('rawcar').value),t=$('raw').value.trim().split(/[\s,]+/),b=Uint8Array.from(t.map(x=>parseInt(x,16)));if(!c)return toast('Kein Auto');if(t.some(x=>!/^[0-9a-f]{1,2}$/i.test(x))||b.length<2||b.length>20||b[0]!=b.length-1)return toast('Erstes Byte muss die Zahl der folgenden Bytes sein');$('logon').checked=true;c.send(b)};
+
+/* ---------- Eingaben ---------- */
+const KEYS={p1:{ArrowUp:'+',ArrowDown:'-',ArrowLeft:'l',ArrowRight:'r',KeyU:'laser',KeyI:'rocket',KeyO:'emp',KeyJ:'mine',KeyK:'shield',KeyL:'turbo',Period:'u'},p2:{KeyW:'+',KeyS:'-',KeyA:'l',KeyD:'r',KeyQ:'laser',KeyE:'rocket',KeyR:'emp',KeyF:'mine',KeyG:'shield',KeyT:'turbo',KeyC:'u'}};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input:not([type=range]),select,textarea')||$('dlg').open)return;if(e.code=='Space'){e.preventDefault();if(!e.repeat)toggle();return}for(const p in KEYS){const a=KEYS[p][e.code],c=a&&cars.find(c=>c.ctrl==p);if(!c)continue;e.preventDefault();if(a=='+')gas(c,c.thr+.1);else if(a=='-')gas(c,c.thr-.15);else if(!e.repeat)act(c,a)}});
+const toggle=()=>{if(scan)return endScan('Scan beendet.');paused?resume():pause()};$('stop').onclick=e=>{toggle();$('stop').blur()};
+const GB=['laser','rocket','emp','mine','shield','turbo'],gs={};
+function pads(){const l=navigator.getGamepads?navigator.getGamepads():[];for(const g of l){if(!g)continue;const c=cars.find(c=>c.ctrl=='g'+g.index),o=gs[g.index]||{b:[],s:0};if(c){const v=g.buttons[7]?.value||0;if(Math.abs(v-(o.v||0))>.02||v>0)gas(c,v);o.v=v;if(g.buttons[6]?.value>.3)c.thr=0;const s=g.buttons[14]?.pressed?-1:g.buttons[15]?.pressed?1:Math.abs(g.axes[0])>.5?Math.sign(g.axes[0]):0;if(s&&s!=o.s)c.steer(s);o.s=s;GB.forEach((k,i)=>{if(g.buttons[i]?.pressed&&!o.b[i])act(c,k)});if(g.buttons[8]?.pressed&&!o.b[8])c.uturn();o.b=g.buttons.map(b=>b.pressed)}gs[g.index]=o}}
+let tz=0;addEventListener('deviceorientation',e=>{if(!DB.set.tilt||e.gamma==null)return;const a=screen.orientation?.angle||0,v=a==90?e.beta:a==270||a==-90?-e.beta:e.gamma,z=v>18?1:v<-18?-1:0;if(z&&z!=tz){const c=cars.find(c=>c.ctrl=='p1');c&&c.steer(z)}tz=z});
+if(self!==top){for(const i of['exp','imp'])$(i).hidden=true;$('tilt').parentNode.hidden=true}
+let wl;const wake=async()=>{try{if(!wl||wl.released)wl=await navigator.wakeLock.request('screen')}catch{}};addEventListener('pointerdown',wake);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&cars.length){if(scan)endScan('Scan beendet.');else pause()}});addEventListener('pagehide',()=>cars.forEach(c=>c.send(P.speed(0,2500),'speed',true)));
+
+/* ---------- Takt ---------- */
+let lt=now();setInterval(()=>{const T=now(),dt=T-lt;lt=T;pads();cars.forEach(c=>{if(!paused&&!scan&&c.ctrl[0]=='k'&&(!race||race.on))ai(c);c.tick()});if(!paused){stepMines();if(race&&race.on){if(race.mode=='king'&&race.king&&alive(race.king)){race.king.pts+=dt/1000;if(race.king.pts>=race.goal)finish()}if(race&&(race.mode=='time'&&T-race.t0>race.goal*60000||race.end&&T>race.end))finish()}}
+ if(scan&&T-scan.t>120000)endScan('Kein Startteil gefunden. Liegt das Startteil in der Strecke?');live();motor();if(logDirty&&tab=='more'){logDirty=false;const l=$('log');l.textContent=LOG.join('\n');l.scrollTop=1e9}},100);
+setInterval(()=>cars.forEach(c=>c.send(P.battery(),'bat')),30000);
+function frame(){if(tab=='drive')drawMap($('map'));if(tab=='track')drawMap($('tmap'),true);requestAnimationFrame(frame)}
+if(DB.cur&&Array.isArray(DB.cur.p)&&DB.cur.p[0]=='S')track=structuredClone(DB.cur);build();setMode('race');uiCars();show('drive');requestAnimationFrame(frame);
+</script></body></html>
