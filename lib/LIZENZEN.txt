@@ -1,0 +1,2 @@
+peerjs-1.5.4.min.js: PeerJS 1.5.4, MIT, https://github.com/peers/peerjs
+qrcode-1.4.4.js: qrcode-generator 1.4.4, MIT, https://github.com/kazuhikoarase/qrcode-generator
