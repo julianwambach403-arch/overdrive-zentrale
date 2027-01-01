@@ -126,7 +126,7 @@ main{grid-area:2/1/3/3}section{padding-left:max(16px,env(safe-area-inset-left));
 <div class="card"><h3>Beitreten</h3><p>Dafür brauchst du kein Bluetooth. Safari oder Chrome reicht.</p><label>Dein Name<input type="text" id="pname" maxlength="14" autocomplete="nickname"></label><label style="margin-top:8px">Raumcode<input type="text" id="pcode" maxlength="5" inputmode="numeric" autocomplete="off"></label><button id="joingo" class="hot" style="margin-top:12px">Beitreten</button></div></div>
 <div id="room" class="grid" hidden><div class="card" style="text-align:center"><h3>Raumcode</h3><div id="rcode" class="big"></div><div id="qr"></div><p class="soft" style="margin-inline:auto">Mit der Kamera scannen oder den Code eintippen.</p><button id="rcopy">Link kopieren</button></div><div><label class="ck"><input type="checkbox" id="only"> Nur hosten, dieses Gerät fährt nicht mit</label><h3>Mitspieler</h3><ol id="guests" class="rank"></ol><p class="soft">Autos kannst du unter „Autos“ anders verteilen. Das Rennen startest du unter „Rennen“. Diese Seite muss offen bleiben, sonst halten alle an.</p><button id="roomend">Raum schließen</button></div></div>
 <div id="joined" hidden><p id="jinfo"></p><button id="leave">Raum verlassen</button></div></section>
-<section id="more"><h2>Mehr</h2><h3>Design</h3><div id="ths" class="ths"></div><div class="grid"><div><h3>Fahren</h3><label>Höchsttempo <output id="maxo"></output><input type="range" id="max" min="400" max="1500" step="50"></label><label class="ck"><input type="checkbox" id="assist"> Kurvenbremse (braucht eine Strecke)</label><label class="ck"><input type="checkbox" id="swap"> Links und rechts tauschen</label><label class="ck"><input type="checkbox" id="tilt"> Spieler 1 lenkt durch Neigen</label>
+<section id="more"><h2>Mehr</h2><h3>Design</h3><div id="ths" class="ths"></div><div class="grid"><div><h3>Fahren</h3><label>Höchsttempo <output id="maxo"></output><input type="range" id="max" min="400" max="1500" step="50"></label><label class="ck"><input type="checkbox" id="assist"> Kurvenbremse</label><label>Tempo in Kurven <output id="curveo"></output><input type="range" id="curve" min="400" max="1200" step="50"></label><label class="ck"><input type="checkbox" id="swap"> Links und rechts tauschen</label><label class="ck"><input type="checkbox" id="tilt"> Spieler 1 lenkt durch Neigen</label>
 <h3 style="margin-top:18px">Ton</h3><label class="ck"><input type="checkbox" id="snd"> Effekte</label><label class="ck"><input type="checkbox" id="eng"> Motorgeräusch</label><label class="ck"><input type="checkbox" id="voice"> Rennansagen</label><div class="row" id="sndtest"></div></div>
 <div><h3>Tasten und Gamepad</h3><p><b>Spieler 1:</b> Pfeiltasten für Tempo und Spur. U Laser, I Rakete, O EMP, J Mine, K Schild, L Turbo, Punkt wendet.</p><p><b>Spieler 2:</b> WASD für Tempo und Spur. Q Laser, E Rakete, R EMP, F Mine, G Schild, T Turbo, C wendet.</p><p><b>Gamepad:</b> rechter Trigger Gas, Stick oder Steuerkreuz Spur, A/B/X/Y und LB/RB Waffen, Select wendet.</p><p><b>Leertaste:</b> alle stoppen und weiterfahren.</p>
 <h3 style="margin-top:18px">Daten</h3><div class="row"><button id="exp">Sicherung speichern</button><button id="imp">Sicherung laden</button><button id="wipe">Statistik löschen</button><input type="file" id="impf" accept=".json" hidden></div></div>
@@ -141,7 +141,7 @@ const mod=(a,n)=>((a%n)+n)%n,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const fmt=ms=>ms==null?'–':(ms/1000).toFixed(2).replace('.',',')+' s';
 
 /* ---------- Speicher ---------- */
-const DEF={set:{sp:1,max:1200,assist:true,swap:false,tilt:false,snd:true,eng:true,voice:true,auto:true,laps:5,calib:true,th:''},tracks:{},cur:null,best:[],hist:[],cars:{}};
+const DEF={set:{sp:1,max:1200,assist:true,swap:false,tilt:false,snd:true,eng:true,voice:true,auto:true,laps:5,curve:800,calib:true,th:''},tracks:{},cur:null,best:[],hist:[],cars:{}};
 let DB=structuredClone(DEF);
 try{const s=JSON.parse(localStorage.overdrive||'{}');DB={...DB,...s,set:{...DEF.set,...s.set}};if(s.set&&!s.set.sp&&s.set.max==900)DB.set.max=1200}catch{}
 const save=()=>{try{localStorage.overdrive=JSON.stringify(DB)}catch{}};
@@ -218,10 +218,38 @@ const CTRL={p1:'Spieler 1',p2:'Spieler 2',g0:'Gamepad 1',g1:'Gamepad 2',g2:'Game
 const W={laser:{n:'Laser',cd:900},rocket:{n:'Rakete',cd:6000},emp:{n:'EMP',cd:9000},mine:{n:'Mine',cd:6000},shield:{n:'Schild',cd:10000},turbo:{n:'Turbo',cd:8000}},WK=Object.keys(W);
 const KIND=id=>CURVE.includes(id)?'C':STRAIGHT.includes(id)?'G':'',fits=(id,p)=>{const k=KIND(id);return!k||(k=='C'?isC(p):p=='G'||p=='J')};
 const tlen=()=>track.p.reduce((a,p)=>a+plen(p,0),0);
+/* Ortung: für jede Stelle der Strecke eine Wahrscheinlichkeit. Der Fahrweg verschiebt sie, gelesene Teile und Teilgrenzen gewichten sie.
+ So wirft ein verpasstes oder doppelt gemeldetes Teil die Position nicht mehr um. */
+const ZT=16;
+class Ort{
+ constructor(){this.reset()}
+ key(){return track.p.join('')}
+ reset(c){this.k=this.key();this.n=track.p.length*ZT;this.b=new Float64Array(this.n).fill(1/this.n);this.rest=0;this.miss=0;this.reads=0;this.off=0;this.seq=null;
+  if(c&&c.idx!=null){const g=(c.idx+(c.dir>0?c.fr0:1-c.fr0))*ZT;for(let i=0;i<this.n;i++){const d=Math.abs(i-g),e=Math.min(d,this.n-d);this.b[i]+=Math.exp(-e*e/(2*ZT*ZT))/(ZT*1.5)}this.norm()}}
+ norm(){let t=0;for(const v of this.b)t+=v;const e=2e-4/this.n;for(let i=0;i<this.n;i++)this.b[i]=this.b[i]/t*(1-2e-4)+e;return t}
+ len(i,c){const t=track.p[i];return plen(t,c.dir>0?c.off:-c.off)}
+ move(mm,c){this.rest+=mm;if(this.rest<36)return;const m=this.rest;this.rest=0;const n=this.n,o=new Float64Array(n),q=track.p.map((_,i)=>m*ZT/this.len(i,c));
+  for(let i=0;i<n;i++){const v=this.b[i];if(v<1e-9)continue;const w=q[i/ZT|0],k=Math.floor(w),f=w-k;o[mod(i+c.dir*k,n)]+=v*(1-f);o[mod(i+c.dir*(k+1),n)]+=v*f}this.b=o}
+ // Ein Code wurde gelesen. Welcher Code wo liegt, lernt die App nach jeder sauberen Runde dazu
+ see(id,rev,c){const n=track.p.length,st=START.includes(id),ids=track.idk==this.k&&track.ids||[],tag=id+(rev!=(c.dir<0)?'r':'');if(!st&&id!=10&&id!=58&&id!=63&&!KIND(id))return;
+  const L=track.p.map((p,i)=>st?(p=='S'?1:.002):p=='S'?.01:ids[i]?(ids[i]==tag?1:.08):id==10?(p=='X'?1:.05):id==58||id==63?(p=='J'?1:.05):fits(id,p)?1:.05);let t=0;
+  for(let i=0;i<this.n;i++){const a=i/ZT|0,f=c.dir>0?i%ZT:ZT-1-i%ZT;let w=L[a];if(f<3)w=Math.max(w,.7*L[mod(a-c.dir,n)]);this.b[i]*=w;t+=this.b[i]}
+  this.reads++;this.miss+=((t<.12?1:0)-this.miss)*.12;this.norm()}
+ // Teilgrenze überfahren, df = Unterschied der Radwege im Teil davor
+ edge(df,c){const n=track.p.length,A=Math.abs(df);for(let i=0;i<this.n;i++){const f=c.dir>0?i%ZT:ZT-1-i%ZT,a=i/ZT|0,d=f<ZT/2?f+.5:ZT-f-.5,pr=f<ZT/2?mod(a-c.dir,n):a,t=track.p[pr];let w=.12+Math.exp(-d*d/18);if(t=='S'||track.p[a]=='S')w=Math.max(w,.45);
+   if(A>=4&&A<=12)w*=isC(t)?((t=='R')==(df*c.dir>0)?1:.3):.3;this.b[i]*=w}this.norm()}
+ best(){const n=this.n,b=this.b,r=ZT/2;let w=0;for(let j=-r;j<=r;j++)w+=b[mod(j,n)];let m=w,k=0;for(let i=1;i<n;i++){w+=b[mod(i+r,n)]-b[mod(i-r-1,n)];if(w>m){m=w;k=i}}let x=0;for(let j=-r;j<=r;j++)x+=j*b[mod(k+j,n)];return{p:mod((k+x/m+.5)/ZT,track.p.length),c:m}}
+ // Strecke in mm bis zur nächsten Kurve, vorsichtig geschätzt: höchstens 15 % der Möglichkeiten liegen näher
+ curve(c){const n=this.n,np=track.p.length,z=[];let any=0;for(let i=0;i<n;i++){const v=this.b[i];if(v<1e-5)continue;let a=i/ZT|0,f=(c.dir>0?i%ZT:ZT-1-i%ZT)+.5,d=0;if(!isC(track.p[a])){d=this.len(a,c)*(1-f/ZT);for(let k=1;k<np;k++){a=mod(a+c.dir,np);if(isC(track.p[a]))break;d+=this.len(a,c)}}z.push([d,v])}
+  z.sort((a,b)=>a[0]-b[0]);for(const[d,v]of z){any+=v;if(any>=.15)return d}return 1e9}
+ learn(id,rev,c){if(START.includes(id)){if(START.includes(this.last)&&c.dist-this.at<700)return;const q=this.seq,n=track.p.length,s0=track.p.indexOf('S'),L=tlen();
+   if(q&&q.length==n-1&&Math.abs((c.dist-this.at)/L-1)<.2&&q.every(([i],j)=>i&&fits(i,track.p[mod(s0+c.dir*(j+1),n)]))){if(track.idk!=this.k){track.ids=[];track.idk=this.k}q.forEach(([i,r],j)=>track.ids[mod(s0+c.dir*(j+1),n)]=i+(r!=(c.dir<0)?'r':''));if(DB.cur)DB.cur={...track};save()}
+   this.seq=[];this.at=c.dist}else if(this.seq)this.seq.push([id,rev]);this.last=id}
+}
 class Car{
  constructor(tr,key,name){const m=DB.cars[key]||{};this.key=key;this.id=nid++;this.tr=tr;this.name=m.name||name;this.color=m.color||COL[(this.id-1)%COL.length];
   this.ctrl=NET.host&&NET.only?'off':['p1',...(NET.host?[]:['p2']),'k1','k2','k3'].find(k=>!cars.some(c=>c.ctrl==k))||'k2';this.thr=0;this.lane=+$('startlane').value;this.off=LANES[this.lane];this.speed=0;this.sent=-1;this.online=false;
-  this.idx=null;this.sure=false;this.trust=false;this.scale=1;this.fr0=0;this.dist=0;this.distE=0;this.distL=0;this.lt=now();this.dir=1;this.pid=0;this.pend=false;this.tries=0;this.laneT=0;this.ent=now();this.cd={};this.fx={};this.head=true;this.light=m.light||{eff:0};this.fresh()}
+  this.idx=null;this.sure=false;this.trust=false;this.scale=1;this.fr0=0;this.est=0;this.ort=new Ort();this.dist=0;this.distE=0;this.distL=0;this.lt=now();this.dir=1;this.pid=0;this.pend=false;this.tries=0;this.laneT=0;this.ent=now();this.cd={};this.fx={};this.head=true;this.light=m.light||{eff:0};this.fresh()}
  fresh(){this.hp=100;this.laps=0;this.since=0;this.lapT=null;this.last=null;this.bestL=null;this.kills=0;this.pts=0;this.out=false;this.done=null;this.fx={};this.cd={};this.armed=false}
  store(){DB.cars[this.key]={name:this.name,color:this.color,light:this.light};save()}
  send(b,key,first){log(this,'→',b);if(this.online)this.tr.send(b,key,first)}
@@ -236,7 +264,7 @@ class Car{
  uturn(){if(this.sent<=0)return;this.send(P.uturn());this.fr0=1-this.frac();this.distE=this.dist;this.dir*=-1;this.lane=3-this.lane;this.off*=-1;this.tries=0;this.laneT=now();this.since=0;this.armed=false;this.turned=now()}
  frac(){return clamp(this.fr0+(this.dist-this.distE)/plen(this.idx==null?'G':this.t0(),this.off),0,.98)}
  // Solange kein Startteil gelesen wurde: Autos stehen hintereinander kurz davor
- guess(){const n=track.p.length,k=Math.max(0,cars.includes(this)?cars.indexOf(this):cars.length);this.idx=mod(track.p.indexOf('S')-1-Math.floor(k/3),n);this.fr0=.8-.3*(k%3);this.distE=this.dist;this.dir=1;this.sure=this.trust=false}
+ guess(){const n=track.p.length,k=Math.max(0,cars.includes(this)?cars.indexOf(this):cars.length);this.idx=mod(track.p.indexOf('S')-1-Math.floor(k/3),n);this.fr0=.8-.3*(k%3);this.distE=this.dist;this.dir=1;this.sure=this.trust=false;this.ort.reset(this)}
  t0(){const t=track.p[mod(this.idx,track.p.length)];return this.dir<0&&isC(t)?(t=='L'?'R':'L'):t}
  gp(){return this.idx==null?null:mod(this.idx+(this.dir>0?this.frac():1-this.frac()),track.p.length)}
  rank(){return this.done!=null?1e9-this.done:(this.out?-1e6:0)+this.laps*1000+this.prog()}
@@ -245,24 +273,33 @@ class Car{
   case 0x1b:if(b.length>3)this.mv=d.getUint16(2,true);uiBat(this);break;case 0x19:if(b.length>3)this.fw=d.getUint16(2,true);break;
   case 0x17:toast(this.name+' antwortet in '+Math.round(now()-this.pt)+' ms');break;
   case 0x3f:if(b.length>4)this.charge=!!b[3];uiBat(this);break;
-  case 0x2b:this.sure=this.trust=false;this.pid=0;this.pend=true;this.speed=0;this.lost=now();toast(this.name+' ist von der Strecke');if(scan&&scan.car==this)endScan('Scan abgebrochen: Auto ist von der Strecke gekommen.');break;
-  case 0x27:if(b.length>=11){this.off=d.getFloat32(4,true);this.speed=d.getUint16(8,true);this.seen=now();this.checkLane();this.onPos(b[3],!!(b[10]&0x40))}break;
+  case 0x2b:this.est=0;this.ort.reset();this.sure=this.trust=false;this.pid=0;this.pend=true;this.speed=0;this.lost=now();toast(this.name+' ist von der Strecke');if(scan&&scan.car==this)endScan('Scan abgebrochen: Auto ist von der Strecke gekommen.');break;
+  case 0x27:if(b.length>=11){this.off=d.getFloat32(4,true);this.speed=this.est=d.getUint16(8,true);this.seen=now();this.checkLane();const rev=!!(b[10]&0x40);this.onPos(b[3],rev);if(!scan&&this.idx!=null){this.ort.see(b[3],rev,this);this.fix()}}break;
   case 0x29:this.onTrans(b);break;case 0x2d:if(b.length>=6)this.off=d.getFloat32(2,true)}}
- onTrans(b){if(b.length>=18){const df=b[17]-b[16];if(scan&&scan.car==this&&scan.list.length)scan.list.at(-1).df=(scan.list.at(-1).df||0)+df}
-  this.adv=false;const e=this.early;this.early=0;if(e&&now()-e<150)return;if(this.pend)this.enter(0,null);this.pend=true}
+ onTrans(b){const df=b.length>=18?b[17]-b[16]:0;if(!scan&&this.idx!=null)this.ort.edge(df,this);this.trans();if(b.length>=18){if(scan&&scan.car==this&&scan.list.length)scan.list.at(-1).df=(scan.list.at(-1).df||0)+df}if(!scan&&this.idx!=null)this.fix()}
+ trans(){this.adv=false;const e=this.early;this.early=0;if(e&&now()-e<150)return;if(this.pend)this.enter(0,null);this.pend=true}
  onPos(id,rev){if(this.adv&&!START.includes(id)){this.adv=this.pend=false;this.pid=id;return}this.adv=false;if(this.pend){this.pend=false;this.enter(id,rev)}else if(id!=this.pid){this.early=this.pid?now():0;this.enter(id,rev)}}
  enter(id,rev){const st=START.includes(id);if(st&&START.includes(this.pid)&&now()-this.stT<2500||st&&START.includes(this.pid)&&this.pid!=id){this.pid=id;return}
-  this.pid=id;this.ent=now();this.since++;const n=track.p.length,s0=track.p.indexOf('S'),nx=this.idx==null?null:mod(this.idx+this.dir,n);
+  if(!scan)this.ort.learn(id,rev,this);this.pid=id;this.ent=now();this.since++;const n=track.p.length,s0=track.p.indexOf('S'),nx=this.idx==null?null:mod(this.idx+this.dir,n);
   if(scan&&scan.car==this)scanPiece(id,rev);
   if(st){this.stT=now();if(track.rev==null&&rev!=null)track.rev=rev;if(rev!=null)this.dir=rev==track.rev?1:-1;
    const d=nx==null?n:mod(nx-s0+1,n);this.hit=d<=2;this.trust=this.hit&&this.dist-this.distL>=tlen()*.7;this.idx=s0;this.sure=true;this.at();this.cross(true)}
   else if(nx!=null){this.idx=nx;this.at();
    if(nx==s0)this.cross(false);else if(this.sure&&!fits(id,track.p[nx])){const a=mod(nx+this.dir,n);if(fits(id,track.p[a])&&KIND(id)){this.idx=a;if(a==s0)this.cross(false)}}}}
+ // Zählung an die Ortung angleichen, wenn beide klar auseinanderliegen
+ fix(){if(!geo.closed||!this.ort||this.ort.n!=track.p.length*ZT)return;const o=this.ort,r=o.best(),n=track.p.length,g=this.gp();if(o.miss>.45&&o.reads>25&&!track.warned&&!cal){track.warned=true;toast('Die gespeicherte Strecke passt nicht zur echten. Bitte neu scannen.')}
+  if(r.c<(this.sure?.75:.97)){o.off=0;return}let d=mod((r.p-g)*this.dir,n);if(d>n/2)d-=n;if(Math.abs(d)<.3){o.off=0;return}
+  if(Math.abs(d)<.75){this.place(r.p);return}if(++o.off<2)return;o.off=0;const s=track.p.indexOf('S');let over=false;for(let k=1;k<=Math.round(d);k++)if(mod(this.idx+this.dir*k,n)==s)over=true;this.place(r.p);if(over)this.cross(false)}
+ // Kleine Verschiebungen gehen nie über das Startteil, sonst stimmt die Rundenzählung nicht
+ place(p){const i=Math.floor(p),f=this.dir>0?p-i:1-(p-i),s=track.p.indexOf('S');if(i!=this.idx&&(i==s||this.idx==s)&&Math.abs(mod(p-this.gp()+track.p.length/2,track.p.length)-track.p.length/2)<.75)return;this.idx=i;this.fr0=clamp(f,0,.98);this.distE=this.dist}
  at(){this.fr0=0;this.distE=this.dist}
  // Runde: Startteil gelesen und wirklich herumgefahren. Wurde sein Code verpasst, zählt die berechnete Position, sofern sie zuletzt stimmte
  cross(read){if(cal&&!read)return;const t=now(),d=this.dist-this.distL,L=tlen();
-  if(!this.armed){this.armed=true;this.lapT=t;this.distL=this.dist;return}
-  if(read?d<1200:!this.trust||!geo.closed||d<L*.7)return;
+  if(!this.armed){this.armed=true;this.soft=!read&&!this.sure;this.calc=!read;this.lapT=t;this.distL=this.dist;return}
+  // War der Rundenbeginn nur geschätzt, startet ein zu früh gelesenes Startteil die Runde neu, statt eine zu zählen
+  if(read&&this.soft&&d<L*.7){this.soft=this.calc=false;this.lapT=t;this.distL=this.dist;return}
+  if(read?d<(this.calc?Math.max(1200,L*.5):1200):!this.trust||!geo.closed||d<L*.8)return;this.soft=false;this.calc=!read;
+  if(read&&this.hit&&!cal&&geo.closed){const q=L/d;if(q>.8&&q<1.25)this.scale=clamp(this.scale*q**.5,.6,1.6)}
   this.distL=this.dist;this.since=0;
   if(cal){if(read&&cal.cars.includes(this))calLap(this,d,L);this.distL=this.dist;return}
   const k=read&&this.hit&&geo.closed?clamp(Math.round(d/L),1,3):1,l=(t-this.lapT)/k;this.lapT=t;this.last=l;for(let i=0;i<k&&this.done==null;i++)this.lap(l)}
@@ -272,8 +309,14 @@ class Car{
  target(){const T=now(),m=DB.set.max;if(!this.online||paused||this.ctrl=='off'&&!(scan&&scan.car==this))return 0;if(scan)return scan.car==this?450:0;if(cal)return calSpeed(this);
   if(race&&!race.on||this.out||this.done!=null||this.fx.ko>T)return 0;const tb=this.fx.turbo>T;let v=this.thr<=.02?0:250+this.thr*(m-250);if(!v&&!tb)return 0;
   if(tb)v=clamp(v*1.5,1400,1800);if(this.fx.slow>T)v*=.45;
-  if(DB.set.assist&&this.sure&&this.idx!=null&&geo.closed&&(isC(this.t0())||this.frac()>.5&&isC(track.p[mod(this.idx+this.dir,track.p.length)])))v=Math.min(v,tb?Math.max(1300,m*.9):Math.max(700,m*.85));return Math.round(v)}
- tick(){const T=now();this.dist+=this.speed*this.scale*Math.min(500,T-this.lt)/1000;this.lt=T;if(this.sure&&!scan){const l=plen(this.t0(),this.off);if(this.dist-this.distE>l*1.35){this.enter(0,null);this.distE-=l*.35;this.adv=true;this.pend=false}}const v=this.target();if(v==0&&this.sent==0&&now()-(this.seen||0)>500)this.speed=0;if(Math.abs(v-this.sent)>12||v==0&&this.sent!=0){const down=v<this.sent;this.send(P.speed(v,v==0?2500:this.fx.turbo>now()?4000:down?2000:1800),'speed',v==0);if(v==0){this.speed=0}this.sent=v}}
+  if(DB.set.assist&&this.idx!=null){const vc=Math.min(m,DB.set.curve)*(tb?1.2:1);if(v>vc)v=this.curveV(v,vc)}return Math.round(v)}
+ // So schnell, dass der Bremsweg bis zur nächsten Kurve noch reicht. Passt die Strecke nicht, zählt der zuletzt gelesene Code
+ curveV(v,vc){const o=this.ort,c=CURVE.includes(this.pid);if(!geo.closed||o.miss>.45&&o.reads>25)return c?vc:v;const d=o.curve(this)-Math.max(this.est,vc)*.16-50;if(d<=0)return vc;v=Math.min(v,Math.sqrt(vc*vc+2*2200*d));return Math.max(vc,Math.floor(v/60)*60)}
+ tick(){const T=now();const dt=Math.min(500,T-this.lt)/1000,e0=this.est;this.lt=T;
+  // Zwischen zwei Meldungen rechnet die App mit dem Tempo weiter, das sie dem Auto gerade befohlen hat
+  if(this.sent>=0&&T-(this.sentT||0)>90){const k=2000*dt;this.est+=clamp(this.sent-this.est,-k,k)}if(T-(this.seen||0)>2500)this.est=0;
+  const mm=(e0+this.est)/2*this.scale*dt;this.dist+=mm;if(!scan&&this.idx!=null){if(this.ort.k!=this.ort.key())this.ort.reset(this);this.ort.move(mm,this)}
+  if(this.sure&&!scan){const l=plen(this.t0(),this.off);if(this.dist-this.distE>l*1.35){this.enter(0,null);this.distE-=l*.35;this.adv=true;this.pend=false}}const v=this.target();if(v==0&&this.sent==0&&now()-(this.seen||0)>500)this.speed=0;if(Math.abs(v-this.sent)>12||v==0&&this.sent!=0){const down=v<this.sent;this.send(P.speed(v,v==0?2500:this.fx.turbo>now()?4000:down?2000:1800),'speed',v==0);if(v==0){this.speed=0}this.sent=v;this.sentT=now()}}
 }
 
 /* ---------- Waffen ---------- */
@@ -309,7 +352,7 @@ function crown(c){race.king=c;say(c.name+' ist König');c.flash(14,10,0,1500)}
 /* Kalibrierungsfahrt: alle fahren gleich langsam, bis jedes Auto Startteil und Rundenlänge kennt, dann stellen sie sich vor dem Start auf */
 let cal=null;const tkey=()=>track.p.join('');
 function calibrate(f){return new Promise(ok=>{cal={cars:f,ok,t:now(),park:false};f.forEach(c=>{c.thr=0;c.sent=-1;c.fresh();c.parked=false;c.turns=0;c.calBad=0;if(!c.sure)c.calT=''});say('Kalibrierungsfahrt');uiRace();cal.iv=setInterval(calStep,100);calStep()})}
-function calLap(c,d,L){const q=L/d;if(q>.72&&q<1.39){c.scale=clamp(c.scale*q,.6,1.6);c.calT=tkey();c.trust=true}else if(++c.calBad>1)calEnd('Die gespeicherte Strecke passt nicht zur echten. Bitte „Strecke scannen“ drücken.')}
+function calLap(c,d,L){const q=L/d;if(q>.74&&q<1.33&&!(c.ort.miss>.45&&c.ort.reads>12)){c.scale=clamp(c.scale*q,.6,1.6);c.calT=tkey();c.trust=true}else if(++c.calBad>1)calEnd('Die gespeicherte Strecke passt nicht zur echten. Bitte „Strecke scannen“ drücken.')}
 const ahead=c=>Math.min(9,...cal.cars.filter(o=>o!=c&&o.online&&o.sure&&c.sure).map(o=>gap(c,o)));
 function calSpeed(c){if(!cal.cars.includes(c)||c.parked)return 0;const g=ahead(c);if(g<.42)return 0;return g<.6?320:450}
 function calStep(){if(!cal)return;const f=cal.cars=cal.cars.filter(c=>c.online),n=track.p.length,s0=track.p.indexOf('S');if(!f.length)return calEnd('Kein Auto mehr verbunden');
@@ -519,7 +562,7 @@ $('tmap').onclick=e=>{const f=$('tmap').tf;if(!f)return;const x=(e.offsetX-f.ox)
 /* Einstellungen, Daten, Labor */
 for(const k of['auto','calib','assist','swap','tilt','snd','eng','voice']){$(k).checked=DB.set[k];$(k).onchange=async e=>{DB.set[k]=e.target.checked;save();if(k=='calib')uiRace();if(k=='tilt'&&e.target.checked&&window.DeviceOrientationEvent?.requestPermission){try{await DeviceOrientationEvent.requestPermission()}catch{}}}}
 const SN={laser:'Laser',rocket:'Rakete',emp:'EMP',mine:'Mine',shield:'Schild',turbo:'Turbo',hit:'Treffer',boom:'Explosion',go:'Start',win:'Sieg'};$('sndtest').innerHTML=Object.entries(SN).map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('');$('sndtest').onclick=e=>{const k=e.target.dataset.k;if(!k)return;if(!DB.set.snd)return toast('Effekte sind ausgeschaltet');sfx(k,true)};
-const showMax=()=>$('maxo').textContent=(DB.set.max*.0036).toFixed(1).replace('.',',')+' km/h';$('max').value=DB.set.max;showMax();$('max').oninput=e=>{DB.set.max=+e.target.value;showMax();save()};
+for(const k of['max','curve']){const f=()=>$(k+'o').textContent=(DB.set[k]*.0036).toFixed(1).replace('.',',')+' km/h';$(k).value=DB.set[k];f();$(k).oninput=e=>{DB.set[k]=+e.target.value;f();save()}}
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(DB)],{type:'application/json'}));a.download='overdrive-sicherung.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $('imp').onclick=()=>$('impf').click();$('impf').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.set||!d.tracks)throw 0;for(const t of[...Object.values(d.tracks),d.cur].filter(Boolean))if(!Array.isArray(t.p)||t.p[0]!='S'||t.p.some(k=>!PN[k]))throw 0;DB={...structuredClone(DEF),...d};save();location.reload()}catch{toast('Das ist keine passende Sicherung')}};
 let wipeT=0;$('wipe').onclick=()=>{if(now()-wipeT>4000){wipeT=now();return toast('Zum Löschen nochmal tippen')}wipeT=0;DB.best=[];DB.hist=[];save();uiRace();toast('Statistik gelöscht')};
